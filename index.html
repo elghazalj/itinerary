@@ -689,7 +689,7 @@ function renderTrip(t){
   var h='<div class="bar"><button class="back" id="back">'+I.back+'Trips</button><span class="right">'+offlinePill()+'</span></div>';
   var nd=(t.days||[]).length;
   var fresh=lastHero!==t.id;lastHero=t.id;
-  h+='<header class="thero'+(fresh?' fresh':'')+(nd?'':' tall')+'"><div class="tbg">'+photoOf(t)+'</div>'+(t.photo?'':art())+'<div class="tin"><p class="kicker">'+esc(t.place||"")+'</p><h1 class="trip-name">'+esc(t.name)+'</h1>'+
+  h+='<header class="thero'+(fresh?' fresh':'')+(nd?'':' tall')+'"><div class="tbg">'+photoOf(t)+'</div>'+(t.photo?'':art())+'<div class="tin">'+(function(){var k=t.base||(t.place!==t.name?t.place:"");return k?'<p class="kicker">'+esc(k)+'</p>':''})()+'<h1 class="trip-name">'+esc(t.name)+'</h1>'+
      '<p class="hmeta">'+[range(t),t.travellers,t.transport].filter(Boolean).map(esc).join(' · ')+'</p><div class="facts"><span class="fact hl">'+esc(when(t))+'</span>'+(nd?'<span class="fact">'+nd+(nd===1?' day':' days')+'</span>':'<span class="fact">Plan coming soon</span>')+'</div></div></header>';
   var fl=t.flights||[];
   if(fl.length){h+='<div class="ticket'+(fresh?' fresh':'')+'" role="group" aria-label="Flights">'+fl.slice(0,2).map(function(f,i){var a=airport(f.from,""),b=airport(f.to,""),dt=parseD(f.date);
