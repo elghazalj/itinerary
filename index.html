@@ -264,8 +264,12 @@ textarea.inp{height:84px;padding:12px 14px;resize:vertical}
 .thero .art{z-index:1;width:132px;right:6px;top:58px}
 .thero .art>circle:first-child{display:none}
 .thero .tin{position:absolute;left:20px;right:20px;bottom:46px;z-index:2}
-.thero .tin>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
-.thero .tin>:nth-child(2){animation-delay:.06s}.thero .tin>:nth-child(3){animation-delay:.12s}.thero .tin>:nth-child(4){animation-delay:.18s}
+.thero.fresh .tin>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.thero.fresh .tin>:nth-child(2){animation-delay:.06s}.thero.fresh .tin>:nth-child(3){animation-delay:.12s}.thero.fresh .tin>:nth-child(4){animation-delay:.18s}
+.thero .art{transition:opacity .5s}
+.ticket.fresh{animation:rise .7s .22s cubic-bezier(.2,.8,.2,1) both}
+.screen.arriving .thero .tin>*,.screen.arriving .ticket,.screen.arriving .thero .art{opacity:0;animation:none}
+.screen.landed .thero .trip-name{animation:none}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .thero .kicker{color:#fff;opacity:.85}
 .thero .trip-name{color:#fff;margin:8px 0 6px;text-shadow:0 2px 24px rgba(0,0,0,.25)}
@@ -273,7 +277,7 @@ textarea.inp{height:84px;padding:12px 14px;resize:vertical}
 .thero .fact{background:rgba(255,255,255,.2);border:0;color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .thero .fact.hl{background:var(--accent);color:var(--on-accent)}
 /* Flights as a torn ticket that overlaps the hero */
-.ticket{box-sizing:border-box;position:relative;z-index:3;display:grid;grid-template-columns:1fr 1fr;width:100%;margin:-30px 0 18px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 30px -20px rgba(0,0,0,.35);animation:rise .7s .22s cubic-bezier(.2,.8,.2,1) both}
+.ticket{box-sizing:border-box;position:relative;z-index:3;display:grid;grid-template-columns:1fr 1fr;width:100%;margin:-30px 0 18px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 30px -20px rgba(0,0,0,.35)}
 .ticket:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .ticket>div{padding:12px 16px 13px}
 .ticket>div+div{border-left:2px dashed var(--line);position:relative}
@@ -352,8 +356,14 @@ textarea.inp{height:84px;padding:12px 14px;resize:vertical}
 .bezel{position:absolute;z-index:3;left:var(--l);top:var(--t);right:var(--l);bottom:var(--t);border-radius:var(--rad);box-shadow:0 0 0 16px #F5F1E9,0 0 0 17px rgba(0,0,0,.06),0 0 0 44px #E9E4DA,inset 0 10px 26px rgba(0,0,0,.28),inset 0 0 0 2px rgba(255,255,255,.6);opacity:0;transform:scale(.72);animation:wpop .55s 1.4s cubic-bezier(.2,1.1,.3,1) forwards,bout .6s 3.05s cubic-bezier(.7,0,.2,1) forwards}
 @keyframes bout{from{opacity:1;transform:none}to{opacity:0;transform:scale(3.2)}}
 .intro .cap{position:absolute;z-index:4;left:0;right:0;bottom:calc(12vh + env(safe-area-inset-bottom));text-align:center;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.4);opacity:0;animation:capin .6s 3.4s cubic-bezier(.2,.8,.2,1) forwards}
-.intro .cap span{font-size:14px;font-weight:500;opacity:.9}
-.intro .cap b{display:block;font-size:44px;letter-spacing:-.045em;line-height:1;margin-top:6px}
+.intro .cap span{display:block;transition:opacity .3s;font-size:14px;font-weight:500;opacity:.9}
+.intro .cap b{display:inline-block;font-size:44px;letter-spacing:-.045em;line-height:1;margin-top:6px}
+.intro .dest{overflow:hidden}
+.intro .dest::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.32) 0,transparent 22%,transparent 38%,rgba(10,10,10,.78) 100%);opacity:0;transition:opacity .8s}
+.intro.land{animation:none;background:transparent}
+.intro.land .dest::after{opacity:1}
+.intro.land .cap span,.intro.land .skip{opacity:0}
+.intro.land.out{transition:opacity .25s}
 @keyframes capin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .h-sec{display:flex;justify-content:space-between;align-items:baseline;margin:30px 2px 10px}
 .h-sec.first{margin-top:14px}
@@ -627,7 +637,7 @@ function renderHome(){
   var t=nextTrip(),p=pal(t),n=today(),a=parseD(t.start),b=parseD(t.end),dd=dayDiff(n,a),live=n>=a&&n<=b,past=n>b;
   var nDays=(t.days||[]).length,bk=t.bookings||[],todo=bk.filter(function(x){return x.status==="todo"}),done=bk.filter(function(x){return x.status==="booked"});
   var _big=live?'<b>Day '+(dayDiff(a,n)+1)+'</b><span>of '+(dayDiff(a,b)+1)+'</span>':past?'<b>Done</b><span>'+esc(range(t))+'</span>':'<b>'+dd+'</b><span>'+(dd===1?'day':'days')+' to go</span>';
-  $screen.classList.add("home");$screen.classList.remove("trip","scrolled");$screen.style.setProperty("--h-acc",p.accent);h+=homeSky(p);
+  $screen.classList.add("home");$screen.classList.remove("trip","scrolled","arriving","landed");lastHero=null;$screen.style.setProperty("--h-acc",p.accent);h+=homeSky(p);
   var chip=live?'Happening now':past?'Last trip':'Next trip',cd=live?'Day '+(dayDiff(a,n)+1)+' of '+(dayDiff(a,b)+1):past?'':dd===0?'Today':dd===1?'Tomorrow':'In '+dd+' days';
   h+='<div class="next"><a class="feature" aria-label="Open '+esc(t.name)+'" href="#trip-'+esc(t.id)+'" style="--f-accent:'+p.accent+';--f-on:'+p.onAccent+'">'+photoOf(t)+
      '<div class="in"><div class="top"><span class="glass">'+chip+'</span>'+(cd?'<span class="glass hl">'+cd+'</span>':'')+'</div>'+
@@ -661,7 +671,7 @@ function wireHome(t){
   Array.prototype.forEach.call($app.querySelectorAll('[data-goto]'),function(b){b.onclick=function(){pendingTab=b.dataset.goto;location.hash="trip-"+t.id}});
 }
 
-var scrollRaf=0;
+var scrollRaf=0,lastHero=null;
 function onScroll(){if(scrollRaf)return;scrollRaf=requestAnimationFrame(function(){scrollRaf=0;
   if(!$screen.classList.contains("trip"))return;var y=window.scrollY||0,hero=document.querySelector(".thero");if(!hero)return;
   var hh=hero.offsetHeight,bg=hero.querySelector(".tbg");
@@ -676,10 +686,11 @@ function renderTrip(t){
   if(view.day<0)view.day=dayIndexForToday(t);
   var h='<div class="bar"><button class="back" id="back">'+I.back+'Trips</button><span class="right">'+offlinePill()+'</span></div>';
   var nd=(t.days||[]).length;
-  h+='<header class="thero"><div class="tbg">'+photoOf(t)+'</div>'+(t.photo?'':art())+'<div class="tin"><p class="kicker">'+esc(t.place||"")+'</p><h1 class="trip-name">'+esc(t.name)+'</h1>'+
+  var fresh=lastHero!==t.id;lastHero=t.id;
+  h+='<header class="thero'+(fresh?' fresh':'')+'"><div class="tbg">'+photoOf(t)+'</div>'+(t.photo?'':art())+'<div class="tin"><p class="kicker">'+esc(t.place||"")+'</p><h1 class="trip-name">'+esc(t.name)+'</h1>'+
      '<p class="hmeta">'+[range(t),t.travellers,t.transport].filter(Boolean).map(esc).join(' · ')+'</p><div class="facts"><span class="fact hl">'+esc(when(t))+'</span>'+(nd?'<span class="fact">'+nd+(nd===1?' day':' days')+'</span>':'<span class="fact">Not planned yet</span>')+'</div></div></header>';
   var fl=t.flights||[];
-  if(fl.length){h+='<div class="ticket" role="group" aria-label="Flights">'+fl.slice(0,2).map(function(f,i){var a=airport(f.from,""),b=airport(f.to,""),dt=parseD(f.date);
+  if(fl.length){h+='<div class="ticket'+(fresh?' fresh':'')+'" role="group" aria-label="Flights">'+fl.slice(0,2).map(function(f,i){var a=airport(f.from,""),b=airport(f.to,""),dt=parseD(f.date);
     return '<div><small>'+(i?'Home':'Out')+' · '+WD[dt.getDay()]+' '+MO[dt.getMonth()]+' '+dt.getDate()+'</small><b>'+esc(a.code)+I.fly+esc(b.code)+'</b><span>'+clock(f.depart)+' to '+clock(f.arrive)+(f.nextDay?' +1':'')+'</span></div>'}).join("")+'</div>'}
   var tabs=[["plan","Plan"],["book","Bookings"],["eat","Eat"],["info","Tips"]];
   h+='<div class="tabs" role="tablist">'+tabs.map(function(x){return '<button role="tab" data-tab="'+x[0]+'" aria-selected="'+(view.tab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
@@ -873,10 +884,24 @@ function playIntro(t,done){
      '<div class="ps"><div><small>'+(t.travellers?'Travellers':'Class')+'</small><span>'+esc(t.travellers||f.cabin||"")+'</span></div><div class="bc"></div></div><div class="st">Boarded</div></div>'+
    '<div class="cap"><span>Welcome to</span><b>'+esc(t.name)+'</b></div>';
   document.body.appendChild(el);
-  var fin=false,timers=[];
+  var fin=false,timers=[],EASE="cubic-bezier(.65,0,.25,1)";
   function end(){if(fin)return;fin=true;timers.forEach(clearTimeout);done();el.classList.add("out");setTimeout(function(){el.remove()},550)}
+  function finish(){$screen.classList.remove("arriving");$screen.classList.add("landed");el.classList.add("out");setTimeout(function(){el.remove()},300)}
+  // Land: the full-screen view shrinks into the trip's header and the title glides into place.
+  function land(){if(fin)return;fin=true;timers.forEach(clearTimeout);
+    $screen.classList.add("arriving");done();
+    setTimeout(function(){var hero=document.querySelector(".thero"),bg=hero&&hero.querySelector(".tbg");if(!bg){finish();return}
+      var r=bg.getBoundingClientRect(),d=el.querySelector(".dest"),rad=getComputedStyle(hero).borderBottomLeftRadius||"0px";
+      d.style.cssText="inset:auto;left:0;top:0;width:"+innerWidth+"px;height:"+innerHeight+"px;transform:none;animation:none;border-radius:0";d.offsetWidth;
+      el.classList.add("land");
+      d.style.transition="left .8s "+EASE+",top .8s "+EASE+",width .8s "+EASE+",height .8s "+EASE+",border-radius .8s "+EASE;
+      d.style.left=r.left+"px";d.style.top=r.top+"px";d.style.width=r.width+"px";d.style.height=r.height+"px";d.style.borderRadius="0 0 "+rad+" "+rad;
+      var cb=el.querySelector(".cap b"),h1=hero.querySelector(".trip-name");
+      if(cb&&h1){var a=cb.getBoundingClientRect(),z=h1.getBoundingClientRect(),k=parseFloat(getComputedStyle(h1).fontSize)/parseFloat(getComputedStyle(cb).fontSize);
+        cb.style.transformOrigin="0 0";cb.style.transition="transform .8s "+EASE;cb.style.transform="translate("+(z.left-a.left)+"px,"+(z.top-a.top)+"px) scale("+k+")"}
+      setTimeout(finish,820)},90)}
   el.querySelector(".skip").onclick=end;
-  timers.push(setTimeout(end,4300));
+  timers.push(setTimeout(land,4050));
 }
 
 /* ---------- new trip ---------- */
