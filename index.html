@@ -248,6 +248,7 @@ textarea.inp{height:84px;padding:12px 14px;resize:vertical}
 .later .thumb .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .later .tx small{display:block}
 .more .in{position:relative;z-index:1}
+.later .soon{cursor:default}
 .later .tbd{margin-top:4px;color:var(--q)!important;font-weight:600}
 .later .triprow .st{padding:5px 10px;border-radius:999px;background:var(--q);color:var(--qo);font-weight:600;white-space:nowrap}
 
@@ -533,18 +534,20 @@ function loadTrips(){
     loaded=true;loadErr=null;render();
   }).catch(function(){loaded=true;loadErr="Couldn't load your trips. Connect to the internet once, then reopen the app.";render()});
 }
+// Each trip file is encrypted with its own random key. That key is wrapped once per password
+// that should open the trip, so one password can open several trips and a trip can have several passwords.
+function tryWraps(blob,pw){var wraps=blob.wraps||[];
+  return wraps.reduce(function(p,w){return p.then(function(got){if(got)return got;
+    return derive(pw,b64d(w.salt)).then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(w.iv)},k,b64d(w.wk))}).then(function(raw){return new Uint8Array(raw)},function(){return null})})},Promise.resolve(null))}
 function unlock(pw){
-  var todo=index.filter(function(id){return !keys[id]});
-  if(!todo.length&&!index.length)return Promise.reject(new Error("none"));
-  var found=null;
-  return todo.reduce(function(p,id){return p.then(function(){if(found)return;
-    return getJSON("data/"+id+".bin").then(function(blob){return derive(pw,b64d(blob.salt)).then(function(k){
-      return openBlob(blob,k).then(function(t){found={id:id,trip:t};return crypto.subtle.exportKey("raw",k).then(function(r){keys[id]=b64e(r);saveKeys()})},function(){})})})})},Promise.resolve())
-  .then(function(){if(!found){
-      var already=index.filter(function(id){return keys[id]});
-      throw new Error(already.length&&!todo.length?"all":"wrong")}
-    found.trip._file=found.id;trips=trips.filter(function(x){return x._file!==found.id}).concat([found.trip])
-      .sort(function(a,b){return String(a.start).localeCompare(String(b.start))});return found.trip});
+  var todo=index.filter(function(id){return !keys[id]}),found=[];
+  if(!todo.length)return Promise.reject(new Error(index.length?"all":"none"));
+  return Promise.all(todo.map(function(id){return getJSON("data/"+id+".bin").then(function(blob){return tryWraps(blob,pw).then(function(raw){if(!raw)return;
+      return rawKey(b64e(raw)).then(function(k){return openBlob(blob,k)}).then(function(t){keys[id]=b64e(raw);t._file=id;found.push(t)})})}).catch(function(){})}))
+  .then(function(){if(!found.length)throw new Error("wrong");saveKeys();
+    var ids=found.map(function(x){return x._file});
+    trips=trips.filter(function(x){return ids.indexOf(x._file)<0}).concat(found).sort(function(a,b){return String(a.start).localeCompare(String(b.start))});
+    return found});
 }
 function forget(t){delete keys[t._file];saveKeys();trips=trips.filter(function(x){return x!==t})}
 function boot(){
@@ -628,7 +631,7 @@ function renderHome(){
   var chip=live?'Happening now':past?'Last trip':'Next trip',cd=live?'Day '+(dayDiff(a,n)+1)+' of '+(dayDiff(a,b)+1):past?'':dd===0?'Today':dd===1?'Tomorrow':'In '+dd+' days';
   h+='<div class="next"><a class="feature" aria-label="Open '+esc(t.name)+'" href="#trip-'+esc(t.id)+'" style="--f-accent:'+p.accent+';--f-on:'+p.onAccent+'">'+photoOf(t)+
      '<div class="in"><div class="top"><span class="glass">'+chip+'</span>'+(cd?'<span class="glass hl">'+cd+'</span>':'')+'</div>'+
-     '<div class="bot"><div><h2>'+esc(t.name)+'</h2><p class="m">'+[range(t),t.base||t.place].filter(Boolean).map(esc).join(' · ')+'</p></div><span class="go" aria-hidden="true">Open<i>'+I.ne+'</i></span></div></div>'+
+     '<div class="bot"><div><h2>'+esc(t.name)+'</h2><p class="m">'+[range(t),t.base||(t.place!==t.name?t.place:'')].filter(Boolean).map(esc).join(' · ')+'</p></div><span class="go" aria-hidden="true">Open<i>'+I.ne+'</i></span></div></div>'+
      (t.photoCredit?'<span class="credit">'+esc(t.photoCredit)+'</span>':'')+'</a>';
   var di=live?dayDiff(a,n):0,day=(t.days||[])[di];
   if(day&&!past){var its=((day.plans||[])[0]||{}).items||[],dt=parseD(day.date||t.start),shown=its.slice(0,3);
@@ -637,13 +640,10 @@ function renderHome(){
       '<button class="more" data-goto="plan">See the full day'+(its.length>shown.length?' <span>+'+(its.length-shown.length)+' more</span>':'')+'</button></div>';
   }
   h+='</div>';
-  if(todo.length&&!past){
-    h+='<details class="fold"><summary><span class="dot"></span><b>'+todo.length+' still to book</b><span style="font-size:13.5px;color:var(--muted)">Before you go</span>'+I.chev+'</summary><ul class="mini">'+todo.map(function(x){var d=x.date?parseD(x.date):null;
-      return '<li><span class="time">'+(d?WD[d.getDay()]+" "+d.getDate():"")+'</span><span><b>'+esc(x.title)+'</b>'+(x.note?'<br><small style="color:var(--muted)">'+esc(x.note)+'</small>':'')+'</span><span class="status s-todo">To book</span></li>'}).join("")+'</ul><button class="allb" data-goto="book">All bookings</button></details>';
-  }
   var others=trips.filter(function(x){return x!==t});
   if(others.length)h+='<div class="h-sec"><h3>'+(past?'Other trips':'Later')+'</h3></div><div class="later">'+others.map(function(x){var q=pal(x),xa=parseD(x.start),xd=dayDiff(n,xa);
-    return '<a class="triprow" href="#trip-'+esc(x.id)+'" style="--q:'+q.accent+';--qo:'+q.onAccent+'"><span class="thumb">'+photoOf(x)+'</span><span class="tx"><b>'+esc(x.name)+'</b><small>'+esc(range(x))+'</small>'+((x.days||[]).length?'':'<small class="tbd">Days not planned yet</small>')+'</span><span class="st">'+esc(when(x))+'</span></a>'}).join("")+'</div>';
+    var planned=(x.days||[]).length,tag=planned?'a':'div';
+    return '<'+tag+' class="triprow'+(planned?'':' soon')+'"'+(planned?' href="#trip-'+esc(x.id)+'"':'')+' style="--q:'+q.accent+';--qo:'+q.onAccent+'"><span class="thumb">'+photoOf(x)+'</span><span class="tx"><b>'+esc(x.name)+'</b><small>'+esc(range(x))+'</small>'+(planned?'':'<small class="tbd">Plan coming soon</small>')+'</span><span class="st">'+esc(when(x))+'</span></'+tag+'>'}).join("")+'</div>';
   if(trips.length<=1)h+='<div class="h-sec"><h3>More trips</h3></div>';
   h+='<button class="newrow" data-act="new"><i>'+I.plus+'</i><span>Add a trip<small>Enter the password you were sent</small></span></button>';
   h+=binSection();
@@ -892,7 +892,7 @@ function wireUnlock(f){if(!f)return;var pw=f.querySelector("#pw"),go=f.querySele
   f.onsubmit=function(e){e.preventDefault();var v=pw.value.trim();if(!v){err.textContent="Enter the password.";pw.focus();return}
     if(!index.length&&navigator.onLine===false){err.textContent="You're offline. Connect once to add a trip.";return}
     go.disabled=true;go.textContent="Opening";err.textContent="";busy=true;
-    unlock(v).then(function(t){busy=false;closeLayer();location.hash="trip-"+t.id;render();toast(esc(t.name)+" added to this device")},
+    unlock(v).then(function(list){busy=false;closeLayer();location.hash="";render();toast(list.length===1?esc(list[0].name)+" added to this device":list.map(function(x){return esc(x.name)}).join(" and ")+" added to this device")},
       function(e){busy=false;go.disabled=false;go.textContent="Open";
         err.textContent=e.message==="all"?"Every trip is already on this device.":navigator.onLine===false?"You're offline. Connect once to add a trip.":"That password didn't open a trip. Check it and try again.";pw.select()})};
   setTimeout(function(){pw.focus()},50)}

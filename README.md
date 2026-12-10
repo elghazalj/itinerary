@@ -17,8 +17,10 @@ Your ticks (packing lists, foods tried) are saved only on your own device.
 Plaintext trips live in `private/`, which is gitignored and never committed.
 
 ```
-node tools/encrypt.mjs private/<trip>.json "<password>"              # new trip
-node tools/encrypt.mjs private/<trip>.json "<password>" <file-id>    # update an existing file
+node tools/encrypt.mjs private/<trip>.json new "<password>" ["<another password>" ...]
+node tools/encrypt.mjs private/<trip>.json <file-id> "<password>" ...        # update a trip
 ```
+
+Each trip has its own random key, kept in `private/keys.json`, and that key is locked once per password. One password can open several trips, and a trip can have several passwords. Updating a trip keeps its key, so phones that already opened it keep working.
 
 Use a different password for each trip. Don't put addresses or booking codes in trip data.
