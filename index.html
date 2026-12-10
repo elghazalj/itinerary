@@ -222,6 +222,8 @@ textarea.inp{height:84px;padding:12px 14px;resize:vertical}
 .glass.hl{background:var(--f-accent);color:var(--f-on)}
 .feature .bot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .feature h2{font-size:clamp(40px,12vw,54px);line-height:.95;font-weight:700;letter-spacing:-.045em;margin:0 0 6px;text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.feature h2.long{font-size:clamp(34px,9.5vw,46px)}
+.feature .bot>div{min-width:0}
 .feature p.m{margin:0;font-size:14px;opacity:.9}
 .feature .go{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 6px 0 16px;border-radius:999px;background:#fff;color:var(--deep,#172B36);font-size:14px;font-weight:600}
 .feature .go i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--deep,#172B36);color:#fff;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
@@ -610,7 +612,7 @@ function binSection(){
   return h;
 }
 /* An illustrated island scene, used when a trip has no photo yet */
-function scene(t){if(t&&t.scene==="cedar")return cedarScene();return '<svg class="bg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+
+function scene(t){if(t&&t.scene==="cedar")return cedarScene();if(t&&t.scene==="volcano")return volcanoScene();return '<svg class="bg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+
  '<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FBFD6"/><stop offset=".62" stop-color="#F6E6C4"/></linearGradient>'+
  '<linearGradient id="se" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E9BB0"/><stop offset="1" stop-color="#0C5468"/></linearGradient>'+
  '<radialGradient id="su"><stop offset="0" stop-color="#FFF6D8"/><stop offset=".45" stop-color="#FFD86A"/><stop offset="1" stop-color="#FFD86A" stop-opacity="0"/></radialGradient></defs>'+
@@ -641,6 +643,21 @@ function cedarScene(){return '<svg class="bg" viewBox="0 0 400 300" preserveAspe
  '<path d="M104 266h13l-2-110h-8z" fill="#4A3626"/>'+
  '<g fill="#1B4430"><ellipse cx="108" cy="240" rx="74" ry="12"/><ellipse cx="114" cy="217" rx="60" ry="11"/><ellipse cx="104" cy="196" rx="46" ry="10"/><ellipse cx="112" cy="178" rx="32" ry="9"/><ellipse cx="108" cy="163" rx="17" ry="7"/></g>'+
  '<g fill="#2E6B4A"><ellipse cx="104" cy="236" rx="60" ry="5"/><ellipse cx="118" cy="213" rx="44" ry="4.5"/><ellipse cx="100" cy="192" rx="32" ry="4"/><ellipse cx="114" cy="175" rx="20" ry="3.5"/></g></svg>'}
+function volcanoScene(){return '<svg class="bg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+
+ '<linearGradient id="vsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FA3C2"/><stop offset=".45" stop-color="#F3B596"/><stop offset=".68" stop-color="#F7C98E"/></linearGradient>'+
+ '<radialGradient id="vsu"><stop offset="0" stop-color="#FFF0D0"/><stop offset=".4" stop-color="#FFB46A"/><stop offset="1" stop-color="#FF8A4C" stop-opacity="0"/></radialGradient>'+
+ '<linearGradient id="vse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A8F9A"/><stop offset="1" stop-color="#1D5E6A"/></linearGradient></defs>'+
+ '<rect width="400" height="300" fill="url(#vsk)"/><circle cx="318" cy="168" r="70" fill="url(#vsu)"/><circle cx="318" cy="168" r="18" fill="#FFE9C2"/>'+
+ '<g fill="#fff" opacity=".75"><ellipse cx="172" cy="52" rx="26" ry="12"/><ellipse cx="192" cy="40" rx="20" ry="11"/><ellipse cx="210" cy="30" rx="16" ry="9"/></g>'+
+ '<path d="M60 182L150 78h34l96 104z" fill="#6E6A78"/><path d="M150 78h34l18 22c-10 6-22 2-30 8-8-8-22-2-34-6z" fill="#8C8696"/>'+
+ '<path d="M0 196c30-16 60-18 90-10 30-12 60-14 92-4 34-12 70-14 104-2 36-10 76-10 114 2V300H0z" fill="#3E7A4A"/>'+
+ '<g fill="#2C6239"><circle cx="20" cy="214" r="22"/><circle cx="56" cy="208" r="26"/><circle cx="98" cy="214" r="24"/><circle cx="140" cy="206" r="28"/><circle cx="184" cy="214" r="24"/><circle cx="226" cy="208" r="26"/><circle cx="268" cy="216" r="22"/><circle cx="380" cy="212" r="26"/></g>'+
+ '<path d="M0 222h400v78H0z" fill="#22502E"/>'+
+ '<path d="M250 236c40-4 100-6 150-2V300H210c10-24 20-56 40-64z" fill="url(#vse)"/>'+
+ '<g stroke="#FFE0B8" stroke-linecap="round" stroke-width="2" opacity=".8"><path d="M300 248h30M312 256h24M296 264h20"/></g>'+
+ '<path d="M0 262c60-8 140-6 200 6 22 4 40 14 52 32H0z" fill="#F0D7AA"/>'+
+ '<path d="M64 270c3-38 12-70 30-98" stroke="#5A4531" stroke-width="6" fill="none" stroke-linecap="round"/>'+
+ '<g fill="#2B5E35"><path d="M94 172c-18-12-42-10-58 4 18-5 38-3 58-4z"/><path d="M94 172c-8-20-28-30-48-28 18 6 34 16 48 28z"/><path d="M94 172c8-20 28-28 50-25-20 4-36 13-50 25z"/><path d="M94 172c20-6 42-1 56 14-18-8-38-12-56-14z"/><path d="M94 172c-4 18-15 33-32 42 13-13 24-27 32-42z"/></g></svg>'}
 function photoOf(t){return t.photo?'<img class="bg" src="'+esc(t.photo)+'" alt="">':scene(t)}
 function nextTrip(){var n=today(),up=trips.filter(function(t){return parseD(t.end)>=n});return up[0]||trips[trips.length-1]}
 function renderHome(){
@@ -655,7 +672,7 @@ function renderHome(){
   var chip=live?'Happening now':past?'Last trip':'Next trip',cd=live?'Day '+(dayDiff(a,n)+1)+' of '+(dayDiff(a,b)+1):past?'':dd===0?'Today':dd===1?'Tomorrow':'In '+dd+' days';
   h+='<div class="next"><a class="feature" aria-label="Open '+esc(t.name)+'" href="#trip-'+esc(t.id)+'" style="--f-accent:'+p.accent+';--f-on:'+p.onAccent+';--deep:'+p.ink+'">'+photoOf(t)+
      '<div class="in"><div class="top"><span class="glass">'+chip+'</span>'+(cd?'<span class="glass hl">'+cd+'</span>':'')+'</div>'+
-     '<div class="bot"><div><h2>'+esc(t.name)+'</h2><p class="m">'+[range(t),t.base||(t.place!==t.name?t.place:'')].filter(Boolean).map(esc).join(' · ')+'</p></div><span class="go" aria-hidden="true">Open<i>'+I.ne+'</i></span></div></div>'+
+     '<div class="bot"><div><h2'+(String(t.name).length>8?' class="long"':'')+'>'+esc(t.name)+'</h2><p class="m">'+[range(t),t.base||(t.place!==t.name?t.place:'')].filter(Boolean).map(esc).join(' · ')+'</p></div><span class="go" aria-hidden="true">Open<i>'+I.ne+'</i></span></div></div>'+
      (t.photoCredit?'<span class="credit">'+esc(t.photoCredit)+'</span>':'')+'</a>';
   var di=live?dayDiff(a,n):0,day=(t.days||[])[di];
   if(day&&!past){var its=((day.plans||[])[0]||{}).items||[],dt=parseD(day.date||t.start),shown=its.slice(0,3);
