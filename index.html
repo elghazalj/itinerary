@@ -276,6 +276,10 @@ textarea.inp{height:84px;padding:12px 14px;resize:vertical}
 .thero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.32) 0,transparent 22%,transparent 38%,rgba(10,10,10,.78) 100%)}
 .thero .art{z-index:1;width:132px;right:6px;top:58px}
 .thero .art>circle:first-child{display:none}
+.thero .art.crew{width:min(56vw,250px);top:60px;right:4px}
+.art .rig2{transform-origin:150px 10px;animation:sway2 4.8s ease-in-out infinite}
+@keyframes sway2{0%,100%{transform:rotate(3deg)}50%{transform:rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){.art .rig2{animation:none}}
 .thero .tin{position:absolute;left:20px;right:20px;bottom:46px;z-index:2}
 .thero.fresh .tin>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
 .thero.fresh .tin>:nth-child(2){animation-delay:.06s}.thero.fresh .tin>:nth-child(3){animation-delay:.12s}.thero.fresh .tin>:nth-child(4){animation-delay:.18s}
@@ -512,6 +516,21 @@ var I={
  arrow:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>',
  booked:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>'
 };
+/* A long swing for a group: crew {guys, girls}, girls spread through the row */
+function crewArt(c){var g=Math.max(0,c.girls|0),b=Math.max(0,c.guys|0),n=Math.min(g+b,10)||1,seq=[],gi=0;
+  for(var i=0;i<n;i++){var wantG=g&&Math.round((i+1)*g/n)>gi;seq.push(wantG?"g":"b");if(wantG)gi++}
+  var x0=40,x1=260,step=(x1-x0)/n,fig="";
+  seq.forEach(function(k,i){var cx=x0+step*(i+.5),hy=114,hw=Math.min(9,step*.32);
+    fig+='<circle cx="'+cx+'" cy="'+hy+'" r="'+(hw*.95)+'" fill="none" stroke="var(--ink)" stroke-width="2.2"/>';
+    if(k==="g")fig+='<path d="M'+(cx-hw)+' '+(hy+2)+'q1-'+(hw*1.6)+' '+(hw*1.9)+'-'+(hw*.9)+'M'+(cx+hw*.8)+' '+(hy-hw*.2)+'q4 6 1 13" stroke="var(--ink)" stroke-width="2.2" fill="none" stroke-linecap="round"/>'+
+      '<path d="M'+(cx-hw*.9)+' 150l1.5-'+(hw*2.6)+'q'+(hw*.9)+'-'+(hw*.6)+' '+(hw*1.8)+' 0l1.5 '+(hw*2.6)+'z" fill="var(--accent)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>';
+    else fig+='<path d="M'+(cx-hw*1.05)+' 150l1.5-'+(hw*2.8)+'q'+(hw)+'-'+(hw*.7)+' '+(hw*2.1)+' 0l1.5 '+(hw*2.8)+'z" fill="var(--surface)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>';
+    fig+='<path d="M'+(cx-hw*.4)+' 155l-1.5 22M'+(cx+hw*.4)+' 155l1.5 22" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>'});
+  return '<svg class="art crew" viewBox="0 -4 300 190" aria-hidden="true">'+
+   '<path d="M6 12C70 2 200 0 294 16" stroke="var(--ink)" stroke-width="4" fill="none" stroke-linecap="round"/>'+
+   '<path d="M222 8q16-12 38-6M246 14q22 0 34 14M150 4q16-12 34-8" stroke="var(--ink)" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+
+   '<g class="rig2"><line x1="40" y1="8" x2="30" y2="150" stroke="var(--ink)" stroke-width="1.4"/><line x1="260" y1="12" x2="270" y2="150" stroke="var(--ink)" stroke-width="1.4"/>'+fig+
+   '<rect x="22" y="148" width="256" height="6" rx="3" fill="var(--ink)"/></g></svg>'}
 function art(){return '<svg class="art" viewBox="60 -10 210 300" aria-hidden="true">'+
  '<circle cx="236" cy="70" r="28" fill="var(--accent)" opacity=".9"/>'+
  '<path d="M150 10 C 178 2, 218 4, 262 22" stroke="var(--ink)" stroke-width="4" fill="none" stroke-linecap="round"/>'+
@@ -718,7 +737,7 @@ function renderTrip(t){
   var h='<div class="bar"><button class="back" id="back">'+I.back+'Trips</button><span class="right">'+offlinePill()+'</span></div>';
   var nd=(t.days||[]).length;
   var fresh=lastHero!==t.id;lastHero=t.id;
-  h+='<header class="thero'+(fresh?' fresh':'')+(nd?'':' tall')+'"><div class="tbg">'+photoOf(t)+'</div>'+(t.photo?'':art())+'<div class="tin">'+(function(){var k=t.base||(t.place!==t.name?t.place:"");return k?'<p class="kicker">'+esc(k)+'</p>':''})()+'<h1 class="trip-name">'+esc(t.name)+'</h1>'+
+  h+='<header class="thero'+(fresh?' fresh':'')+(nd?'':' tall')+'"><div class="tbg">'+photoOf(t)+'</div>'+(t.photo?'':(t.crew?crewArt(t.crew):art()))+'<div class="tin">'+(function(){var k=t.base||(t.place!==t.name?t.place:"");return k?'<p class="kicker">'+esc(k)+'</p>':''})()+'<h1 class="trip-name">'+esc(t.name)+'</h1>'+
      '<p class="hmeta">'+[range(t),t.travellers,t.transport].filter(Boolean).map(esc).join(' · ')+'</p><div class="facts"><span class="fact hl">'+esc(when(t))+'</span>'+(nd?'<span class="fact">'+nd+(nd===1?' day':' days')+'</span>':'<span class="fact">Plan coming soon</span>')+'</div></div></header>';
   var fl=t.flights||[];
   if(fl.length){h+='<div class="ticket'+(fresh?' fresh':'')+'" role="group" aria-label="Flights">'+fl.slice(0,2).map(function(f,i){var a=airport(f.from,""),b=airport(f.to,""),dt=parseD(f.date);
