@@ -450,6 +450,7 @@ textarea.inp{height:84px;padding:12px 14px;resize:vertical}
 .pwrow .btn{flex:0 0 auto}
 .formerr{color:var(--todo);font-size:13.5px;margin:10px 0 0;min-height:1px}
 .devnote{font-size:12.5px;color:var(--muted);margin:14px 2px 0}
+.lockall{display:block;margin:22px auto 0;border:0;background:none;color:var(--muted);font-size:13.5px;font-weight:500;padding:10px;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -655,7 +656,7 @@ function renderHome(){
     var planned=(x.days||[]).length,tag=planned?'a':'div';
     return '<'+tag+' class="triprow'+(planned?'':' soon')+'"'+(planned?' href="#trip-'+esc(x.id)+'"':'')+' style="--q:'+q.accent+';--qo:'+q.onAccent+'"><span class="thumb">'+photoOf(x)+'</span><span class="tx"><b>'+esc(x.name)+'</b><small>'+esc(range(x))+'</small>'+(planned?'':'<small class="tbd">Plan coming soon</small>')+'</span><span class="st">'+esc(when(x))+'</span></'+tag+'>'}).join("")+'</div>';
   if(trips.length<=1)h+='<div class="h-sec"><h3>More trips</h3></div>';
-  h+='<button class="newrow" data-act="new"><i>'+I.plus+'</i><span>Add a trip<small>Enter the password you were sent</small></span></button>';
+  h+='<button class="newrow" data-act="new"><i>'+I.plus+'</i><span>Add a trip<small>Enter the password you were sent</small></span></button><button class="lockall" id="lockAll">Lock this device</button>';
   h+=binSection();
   $app.innerHTML=h;wireHome(t);
 }
@@ -663,7 +664,7 @@ function wireHome(t){
   var bt=document.getElementById("binToggle");if(bt)bt.onclick=function(){showBin=!showBin;render()};
   Array.prototype.forEach.call($app.querySelectorAll("[data-restore]"),function(b){b.onclick=function(){b.disabled=true;restore(b.dataset.restore)}});
   Array.prototype.forEach.call($app.querySelectorAll("[data-purge]"),function(b){b.onclick=function(){var x=binned.find(function(y){return y.id===b.dataset.purge});if(x)confirmPurge(x)}});
-  var nb=document.getElementById("newBtn");if(nb)nb.onclick=openNew;
+  var nb=document.getElementById("newBtn");if(nb)nb.onclick=openNew;var la=document.getElementById("lockAll");if(la)la.onclick=confirmLockAll;
   Array.prototype.forEach.call($app.querySelectorAll('[data-act="new"]'),function(b){b.onclick=openNew});
   Array.prototype.forEach.call($app.querySelectorAll('a.feature,a.triprow'),function(a){a.onclick=function(e){
     var id=decodeURIComponent(a.getAttribute("href").slice(6)),x=trips.find(function(y){return y.id===id});if(!x)return;
@@ -717,7 +718,7 @@ function panel(t){
 
 function planPanel(t){
   var days=t.days||[];if(!days.length){var fl=t.flights||[];
-    return '<div class="card blank"><h3>Not planned yet</h3><p>The flights are booked. The days are still a blank page; ask Claude in chat to plan them, the same way as Antigua.</p>'+
+    return '<div class="card blank"><h3>Not planned yet</h3><p>The flights are booked. The day-by-day plan is coming soon.</p>'+
       (fl.length?'<ol>'+fl.map(function(f){var dt=parseD(f.date),a=airport(f.from,""),b=airport(f.to,"");
         return '<li><i class="kind fly" aria-hidden="true">'+I.fly+'</i><b>'+esc(a.city)+' to '+esc(b.city)+'</b><span>'+WD[dt.getDay()]+' '+MO[dt.getMonth()]+' '+dt.getDate()+' · '+clock(f.depart)+' to '+clock(f.arrive)+(f.nextDay?' next day':'')+(f.code?' · '+esc(f.code):'')+'</span></li>'}).join("")+'</ol>':'')+'</div>'}
   var n=today(),h='<div class="days" role="group" aria-label="Days">';
@@ -923,6 +924,11 @@ function wireUnlock(f){if(!f)return;var pw=f.querySelector("#pw"),go=f.querySele
 function openNew(){
   openLayer('<div class="sheet" role="dialog" aria-label="Add a trip"><div class="grab"></div>'+unlockCard(false)+'</div>');
   wireUnlock(document.getElementById("uf"));
+}
+function confirmLockAll(){
+  openLayer('<div class="dialog" role="alertdialog" aria-labelledby="lh" aria-describedby="ld"><h2 id="lh">Lock this device?</h2><p id="ld">Every trip is removed from this device. Ticks you made stay saved, and each trip comes back when you enter its password.</p><div class="actions"><button class="btn ghost" id="no">Cancel</button><button class="btn danger" id="yes">Lock</button></div></div>',true);
+  document.getElementById("no").onclick=closeLayer;document.getElementById("no").focus();
+  document.getElementById("yes").onclick=function(){keys={};saveKeys();trips=[];closeLayer();location.hash="";render();toast("This device is locked")};
 }
 function confirmForget(t){
   openLayer('<div class="dialog" role="alertdialog" aria-labelledby="dh" aria-describedby="dd"><h2 id="dh">Remove '+esc(t.name)+'?</h2><p id="dd">It disappears from this device only. You can add it back any time with its password.</p><div class="actions"><button class="btn ghost" id="no">Cancel</button><button class="btn danger" id="yes">Remove</button></div></div>',true);
