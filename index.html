@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trips</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F5F5F2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Trips">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: a single 600px app column. Home lists trips; a trip screen has a hero, a tab bar and one panel at a time.
+   Each trip supplies its own palette, which is applied as CSS variables on the trip screen. */
+:root{
+  --paper:#F5F5F2;
+  --surface:#FFFFFF;
+  --ink:#151515;
+  --muted:#6E6E69;
+  --line:#E3E2DC;
+  --accent:#151515;
+  --on-accent:#FFFFFF;
+  --tint:#ECEBE6;
+  --ok:#1E7B46; --ok-bg:#E3F3E8;
+  --todo:#B4410E; --todo-bg:#FCEBDD;
+  --sans:"Geist","Helvetica Neue",Arial,sans-serif;
+  --mono:"Geist Mono",ui-monospace,Menlo,monospace;
+  --r:16px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--paper)}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:8px}
+.app{max-width:600px;margin:0 auto;padding:0 20px 96px;min-height:100%}
+.screen{background:var(--paper);min-height:100vh}
+
+/* Top bar */
+.bar{display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(10px)}
+.bar h1{font-size:15px;font-weight:600;margin:0}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0}
+.icon-btn svg{width:18px;height:18px}
+.icon-btn.primary{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.back{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:8px 8px 8px 0;font-weight:500;color:var(--muted)}
+.back svg{width:18px;height:18px}
+
+/* Home */
+.home-title{font-size:40px;line-height:1;font-weight:700;letter-spacing:-.035em;margin:20px 0 6px}
+.home-sub{color:var(--muted);margin:0 0 28px}
+.trip-list{display:grid;gap:12px}
+.trip-card{display:block;text-decoration:none;color:var(--c-ink);background:var(--c-paper);border:1px solid var(--line);border-radius:20px;overflow:hidden;position:relative}
+.trip-card .swatches{display:flex;height:8px}
+.trip-card .swatches i{flex:1}
+.trip-card .in{padding:18px 20px 20px;display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:end}
+.trip-card h2{font-size:30px;line-height:1.05;font-weight:700;letter-spacing:-.03em;margin:0}
+.trip-card p{margin:0;color:var(--c-muted);font-size:14px}
+.trip-card .when{font:500 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:7px 10px;border-radius:999px;background:var(--c-accent);color:var(--c-on);white-space:nowrap;grid-row:1/3;grid-column:2}
+.empty,.state{border:1px dashed var(--line);border-radius:20px;padding:36px 24px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.danger{background:var(--todo);border-color:var(--todo);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.empty .btn{margin-top:16px}
+
+/* Trip hero */
+.hero{position:relative;padding:8px 0 24px;min-height:200px}
+.kicker{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+.trip-name{font-size:clamp(42px,11vw,60px);line-height:.95;font-weight:700;letter-spacing:-.045em;margin:12px 0 12px;max-width:8ch}
+.facts{display:flex;flex-wrap:wrap;gap:6px}
+.fact{font-size:13px;font-weight:500;padding:6px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.fact.hl{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.art{position:absolute;right:-6px;top:-6px;width:150px;pointer-events:none}
+.hero .facts,.hero .kicker{max-width:calc(100% - 140px)}
+.art .rig{transform-origin:150px 10px;animation:sway 4.4s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-8deg)}}
+@media (prefers-reduced-motion:reduce){.art .rig{animation:none}}
+
+/* Tabs */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;background:var(--tint);border-radius:14px;margin:0 0 20px;position:sticky;top:64px;z-index:4}
+.tabs button{height:38px;border:0;border-radius:10px;background:transparent;font-weight:500;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+
+/* Day strip */
+.days{display:flex;gap:6px;overflow-x:auto;margin:0 -20px 18px;padding:2px 20px 6px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.daybtn{flex:0 0 52px;height:64px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
+.daybtn small{font:500 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.daybtn b{font-size:19px;line-height:1;font-weight:600}
+.daybtn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.daybtn[aria-pressed="true"] small{color:color-mix(in srgb,var(--paper) 70%,transparent)}
+.daybtn .dot{position:absolute;bottom:6px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+
+/* Day panel */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.dayhead{padding:18px 18px 4px}
+.dayhead .k{font:500 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.dayhead h3{font-size:22px;line-height:1.2;font-weight:650;letter-spacing:-.02em;margin:8px 0 0}
+.area{display:inline-block;margin-top:10px;font-size:12.5px;font-weight:500;color:var(--muted)}
+.seg{display:flex;gap:4px;margin:14px 18px 0;padding:3px;border-radius:10px;background:var(--tint);width:fit-content}
+.seg button{height:32px;padding:0 12px;border:0;border-radius:8px;background:transparent;font-size:13px;font-weight:500;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600}
+.items{list-style:none;margin:8px 0 0;padding:0 18px 6px}
+.items li{display:grid;grid-template-columns:64px 28px 1fr;gap:12px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.items li:first-child{border-top:0}
+.time{white-space:nowrap;font:500 13px/1.6 var(--mono);color:var(--muted);padding-top:3px;font-variant-numeric:tabular-nums}
+.kind{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--tint);color:var(--ink)}
+.kind svg{width:15px;height:15px}
+.kind.booked{background:var(--ok-bg);color:var(--ok)}
+.kind.eat{background:var(--accent);color:var(--on-accent)}
+.it b{display:block;font-weight:600}
+.it span{display:block;color:var(--muted);font-size:14px;margin-top:1px}
+.note{margin:0 18px 18px;padding:12px 14px;border-radius:12px;background:var(--tint);font-size:14px}
+
+/* Lists */
+.sec-h{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:24px 4px 10px}
+.sec-h:first-child{margin-top:0}
+.rows{list-style:none;margin:0;padding:0 18px}
+.rows li{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:14px 0;border-top:1px solid var(--line)}
+.rows li:first-child{border-top:0}
+.rows b{font-weight:600}
+.rows .sub{grid-column:1;color:var(--muted);font-size:14px}
+.rows .end{grid-row:1/3;grid-column:2;align-self:center;text-align:right;font-size:13px;color:var(--muted)}
+.status{display:inline-block;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.s-booked{background:var(--ok-bg);color:var(--ok)}
+.s-todo{background:var(--todo-bg);color:var(--todo)}
+.s-door,.s-optional{background:var(--tint);color:var(--muted)}
+.price{font:500 13px/1 var(--mono);color:var(--muted)}
+.checks{list-style:none;margin:0;padding:6px 18px}
+.checks label{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+.checks li:first-child label{border-top:0}
+.checks input{appearance:none;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line);background:var(--surface);display:grid;place-items:center;margin:0;flex:0 0 auto}
+.checks input:checked{background:var(--accent);border-color:var(--accent)}
+.checks input:checked::after{content:"";width:10px;height:6px;border-left:2px solid var(--on-accent);border-bottom:2px solid var(--on-accent);transform:rotate(-45deg) translate(1px,-1px)}
+.checks input:checked+span{color:var(--muted);text-decoration:line-through}
+.tally{font:500 12px/1 var(--mono);color:var(--muted);float:right}
+
+.danger-zone{margin-top:40px;text-align:center}
+.linkbtn{border:0;background:none;color:var(--todo);font-weight:500;padding:10px}
+
+/* Sheet + dialog */
+.overlay{position:fixed;inset:0;background:rgba(10,10,10,.4);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--paper);width:100%;max-width:600px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:8px 20px 28px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 10px}
+.sheet h2{font-size:24px;font-weight:700;letter-spacing:-.03em;margin:6px 0 4px}
+.sheet p.lead{color:var(--muted);margin:0 0 18px}
+.field{display:grid;gap:6px;margin-bottom:14px}
+.field label{font-size:13px;font-weight:600}
+.field small{color:var(--muted);font-size:12.5px}
+.inp{height:46px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 14px;width:100%}
+textarea.inp{height:84px;padding:12px 14px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:500}
+.chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+.dialog{background:var(--paper);border-radius:20px;padding:22px;max-width:360px;width:calc(100% - 40px);margin:auto 0}
+.overlay.center{align-items:center}
+.dialog h2{font-size:19px;margin:0 0 6px}
+.dialog p{color:var(--muted);margin:0 0 18px}
+.progress{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;margin-top:12px}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err{color:var(--todo);font-size:14px;margin-top:10px}
+
+@media (max-width:420px){
+  .two{grid-template-columns:1fr}
+}
+
+/* Expandable stops */
+.items li{display:block;padding:0;border-top:1px solid var(--line)}
+.items li:first-child{border-top:0}
+.row{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:64px 28px 1fr 18px;gap:12px;align-items:start;padding:14px 0;cursor:pointer}
+.row:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:10px}
+.row .chev{width:18px;height:18px;margin-top:5px;color:var(--muted);transition:transform .25s}
+.items li.open .chev{transform:rotate(180deg)}
+.more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.items li.open .more{grid-template-rows:1fr}
+.more>div{overflow:hidden}
+.more .in{margin:0 0 16px 104px;padding:12px 14px;border-radius:12px;background:var(--tint);font-size:14px;line-height:1.55}
+.more .in p{margin:0}
+.more .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.more .meta span,.more .meta a{font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.hint{font-size:12.5px;color:var(--muted);margin:2px 18px 0}
+
+/* Home */
+.wordmark{font-weight:700;font-size:17px;letter-spacing:-.02em}
+.feature{display:block;position:relative;overflow:hidden;border-radius:24px;padding:22px 22px 20px;text-decoration:none;background:var(--f-bg);color:var(--f-ink);margin-top:8px;min-height:250px}
+.feature .art{width:150px;top:-4px;right:-8px}
+.feature .kicker{color:var(--f-ink);opacity:.7}
+.feature h2{font-size:48px;line-height:.95;font-weight:700;letter-spacing:-.045em;margin:10px 0 6px}
+.feature p.m{margin:0;font-size:14px;opacity:.8;max-width:calc(100% - 130px)}
+.feature .count{display:flex;align-items:baseline;gap:8px;margin-top:28px}
+.feature .count b{font-size:56px;line-height:1;font-weight:700;letter-spacing:-.05em}
+.feature .count span{font-size:15px;font-weight:500}
+.feature .stats{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+.feature .stats span{font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;background:color-mix(in srgb,var(--f-ink) 10%,transparent)}
+.h-sec{display:flex;justify-content:space-between;align-items:baseline;margin:30px 2px 10px}
+.h-sec h3{font-size:17px;font-weight:650;letter-spacing:-.02em;margin:0}
+.h-sec a,.h-sec button{font-size:13.5px;font-weight:500;color:var(--muted);text-decoration:none;border:0;background:none;padding:0}
+.mini{list-style:none;margin:0;padding:0 16px}
+.mini li{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.mini li:first-child{border-top:0}
+.mini .time{padding:0}
+.mini b{font-weight:600}
+.mini a{color:inherit;text-decoration:none;display:contents}
+.triprow{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.triprow:first-child{border-top:0}
+.triprow .sw{width:36px;height:36px;border-radius:10px;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;border:1px solid var(--line)}
+.triprow b{display:block;font-weight:600}
+.triprow small{color:var(--muted);font-size:13px}
+.triprow .st{font-size:12.5px;color:var(--muted);font-weight:500}
+.newrow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:1px dashed var(--line);border-radius:16px;background:transparent;margin-top:10px;font-weight:600;text-align:left}
+.newrow i{width:36px;height:36px;border-radius:10px;background:var(--ink);color:var(--paper);display:grid;place-items:center}
+.newrow i svg{width:16px;height:16px}
+.newrow small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+@media (max-width:420px){.row{grid-template-columns:58px 26px 1fr 18px;gap:10px}.more .in{margin-left:0}.mini li{grid-template-columns:58px 1fr auto}}
+
+/* Audit additions */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 18px 2px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .kind{width:20px;height:20px;border-radius:6px}
+.legend .kind svg{width:12px;height:12px}
+.legend em{font-style:normal;margin-left:auto}
+.kind.fly{background:var(--ink);color:var(--paper)}
+.nowtag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:var(--ink);color:var(--paper);margin-left:8px;vertical-align:2px}
+.items li.now .time{color:var(--ink);font-weight:600}
+.pricekey{font-size:12.5px;color:var(--muted);margin:-2px 4px 0}
+.swipehint{display:none}
+@media (prefers-reduced-motion:reduce){.more,.chev,.plus::before,.plus::after{transition:none!important}}
+@media (max-width:420px){.legend em{margin-left:0;width:100%}}
+.hmeta{margin:0 0 14px;color:var(--muted);font-size:14.5px;max-width:calc(100% - 140px)}
+
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;gap:16px;min-height:48px;padding:6px 6px 6px 18px;border-radius:14px;background:#151515;color:#fff;font-size:14.5px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.18);transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast button{height:36px;padding:0 14px;border-radius:10px;border:0;background:#fff;color:#151515;font-weight:700}
+.binlink{display:block;margin:28px auto 0;border:0;background:none;color:var(--muted);font-size:13.5px;font-weight:500;padding:10px}
+.bin{margin-top:6px}
+.binnote{margin:0;padding:12px 16px 4px;font-size:13px;color:var(--muted)}
+.binact{display:flex;gap:4px;align-items:center}
+.btn.sm{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
+.iconlink{border:0;background:none;color:var(--todo);font-size:13px;font-weight:600;padding:8px}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+.daytools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 18px 0}
+.tool{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:600}
+.tool .cnt{font:500 11.5px/1 var(--mono);background:var(--tint);border-radius:6px;padding:3px 6px;color:var(--muted)}
+.tool.warn{border-color:transparent;background:var(--todo-bg);color:var(--todo)}
+.daybtn .flag{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--todo)}
+.daybtn[aria-pressed="true"] .flag{box-shadow:0 0 0 2px var(--ink)}
+.park{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0!important;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.park i{flex:0 0 20px;height:20px;border-radius:5px;background:#1F5FBF;color:#fff;font:700 12px/20px var(--sans);text-align:center;font-style:normal}
+.park b{font-weight:600;margin-right:4px}
+.s-placeholder{background:#E8EEF9;color:#2B4F8A}
+.carnote{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--tint);font-size:14px}
+.carnote b{display:block;margin-bottom:2px}
+.sheetfoot{font-size:12.5px;color:var(--muted);margin:10px 2px 0}
+.sheet .kicker{margin-top:6px}
+.sheet .card{margin-top:12px}
+.itag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;margin-left:8px;vertical-align:2px}
+.itag.s-todo{background:var(--todo-bg);color:var(--todo)}
+.it b .itag,.it b .nowtag{display:inline-block;margin-top:0;font-size:11px}
+.it b .sr{display:inline}
+
+/* Static app additions: safe areas, offline pill, unlock form */
+.screen{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.sheet{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.toast{margin-bottom:env(safe-area-inset-bottom)}
+.bar .right{display:flex;align-items:center;gap:10px}
+.offline{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:var(--tint);color:var(--muted);font-size:12.5px;font-weight:600}
+.offline::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.unlock{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-top:8px}
+.unlock h2{font-size:20px;letter-spacing:-.02em;margin:0 0 4px}
+.unlock p{color:var(--muted);margin:0 0 16px}
+.pwrow{display:flex;gap:8px}
+.pwrow .inp{flex:1;min-width:0}
+.pwrow .btn{flex:0 0 auto}
+.formerr{color:var(--todo);font-size:13.5px;margin:10px 0 0;min-height:1px}
+.devnote{font-size:12.5px;color:var(--muted);margin:14px 2px 0}
+</style>
+</head>
+<body>
+<div class="screen" id="screen"><div class="app" id="app"></div></div>
+<div id="layer"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- helpers ---------- */
+var $app=document.getElementById("app"),$layer=document.getElementById("layer"),$screen=document.getElementById("screen");
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function hex(v,f){return /^#[0-9a-fA-F]{6}$/.test(v||"")?v:f}
+function parseD(s){var p=String(s||"").split("-");return new Date(+p[0],(+p[1]||1)-1,+p[2]||1)}
+var WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function today(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())}
+function dayDiff(a,b){return Math.round((b-a)/864e5)}
+function range(t){var a=parseD(t.start),b=parseD(t.end);
+  if(a.getMonth()===b.getMonth())return MO[a.getMonth()]+" "+a.getDate()+"–"+b.getDate()+", "+b.getFullYear();
+  return MO[a.getMonth()]+" "+a.getDate()+" – "+MO[b.getMonth()]+" "+b.getDate()+", "+b.getFullYear()}
+function when(t){var a=parseD(t.start),b=parseD(t.end),n=today(),d=dayDiff(n,a);
+  if(d>1)return "In "+d+" days";if(d===1)return "Tomorrow";
+  if(n<=b)return "Day "+(dayDiff(a,n)+1)+" of "+(dayDiff(a,b)+1);return "Past trip"}
+function clock(s){var m=/^(\d{1,2}):(\d{2})$/.exec(s||"");if(!m)return esc(s||"");var h=+m[1],ap=h>=12?"pm":"am";h=h%12||12;return h+":"+m[2]+" "+ap}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function slug(s){return String(s||"trip").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"trip"}
+
+var DEFAULT_PAL={paper:"#F5F5F2",surface:"#FFFFFF",ink:"#151515",muted:"#6E6E69",line:"#E3E2DC",accent:"#151515",onAccent:"#FFFFFF",tint:"#ECEBE6"};
+function pal(t){var p=t.palette||{},o={};for(var k in DEFAULT_PAL)o[k]=hex(p[k],DEFAULT_PAL[k]);return o}
+function palVars(p){return "--paper:"+p.paper+";--surface:"+p.surface+";--ink:"+p.ink+";--muted:"+p.muted+";--line:"+p.line+";--accent:"+p.accent+";--on-accent:"+p.onAccent+";--tint:"+p.tint}
+
+var I={
+ plus:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>',
+ back:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg>',
+ move:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.5 10.5l1.4-4h8.2l1.4 4v2.5h-11z"/><circle cx="5" cy="13" r=".6" fill="currentColor"/><circle cx="11" cy="13" r=".6" fill="currentColor"/></svg>',
+ do:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 14s4.5-4 4.5-7.5a4.5 4.5 0 0 0-9 0C3.5 10 8 14 8 14z"/><circle cx="8" cy="6.5" r="1.5"/></svg>',
+ eat:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 2v4.5a1.5 1.5 0 0 0 3 0V2M5.5 8v6M11.5 14V2c-1.6.8-2.3 2.6-2.3 5h2.3"/></svg>',
+ chev:'<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"/></svg>',
+ fly:'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.8c.7 0 1.1.6 1.1 1.3v3.6l5 2.7v1.4l-5-1.4v2.8l1.5 1.1v1.1L8 13.6l-2.6.8v-1.1l1.5-1.1V9.4l-5 1.4V9.4l5-2.7V3.1C6.9 2.4 7.3 1.8 8 1.8z"/></svg>',
+ bag:'<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 5.5h10l-.8 8H3.8z"/><path d="M5.8 5.5V4a2.2 2.2 0 0 1 4.4 0v1.5" stroke-linecap="round"/></svg>',
+ booked:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>'
+};
+function art(){return '<svg class="art" viewBox="60 -10 210 300" aria-hidden="true">'+
+ '<circle cx="236" cy="70" r="28" fill="var(--accent)" opacity=".9"/>'+
+ '<path d="M150 10 C 178 2, 218 4, 262 22" stroke="var(--ink)" stroke-width="4" fill="none" stroke-linecap="round"/>'+
+ '<path d="M206 12q16-11 36-6M222 18q20-2 32 12M178 8q13-13 32-9" stroke="var(--ink)" stroke-width="2.5" fill="none" stroke-linecap="round"/>'+
+ '<g class="rig"><line x1="150" y1="10" x2="112" y2="214" stroke="var(--ink)" stroke-width="1.4"/><line x1="150" y1="10" x2="188" y2="214" stroke="var(--ink)" stroke-width="1.4"/>'+
+ '<circle cx="133" cy="157" r="10.5" fill="none" stroke="var(--ink)" stroke-width="2.4"/><path d="M123 154q3-15 18-9" stroke="var(--ink)" stroke-width="2.4" fill="none"/>'+
+ '<path d="M125 214l2-40q6-5 13 0l3 40" fill="var(--accent)" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>'+
+ '<circle cx="166" cy="151" r="11" fill="none" stroke="var(--ink)" stroke-width="2.4"/>'+
+ '<path d="M155 214l2-46q9-6 18 0l3 46" fill="var(--surface)" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>'+
+ '<path d="M140 186q8 6 16 0" stroke="var(--ink)" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+
+ '<rect x="104" y="212" width="92" height="6" rx="3" fill="var(--ink)"/>'+
+ '<path d="M129 218l-5 30M139 218l-1 30M160 218l2 30M172 218l5 30" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/></g></svg>'}
+
+var KLABEL={fly:"Flight",move:"Drive",do:"Activity",eat:"Meal",booked:"Booked"};
+function kindOf(it){var k=/^(fly|move|do|eat|booked)$/.test(it.kind)?it.kind:"do";if(k==="move"&&/\b(land|fly|flight)\b/i.test(it.title||""))k="fly";return k}
+function mins(s){var m=/^(\d{1,2}):(\d{2})$/.exec(s||"");return m?+m[1]*60+ +m[2]:-1}
+/* ---------- data ---------- */
+var db=null,trips=[],binned=[],loaded=false,loadErr=null,canCreate=false,purged=false,showBin=false;
+var KEEP_DAYS=30,canEdit=false;
+var view={name:"home",id:null,tab:"plan",day:0},pendingTab=null;
+
+/* Trips are stored as encrypted files in data/. A trip appears on this device only after
+   someone enters its password once; the derived key is then kept on this device so the
+   trip opens offline later. Without a password, the files reveal nothing, not even names. */
+var ITER=250000,keys={};
+function b64d(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function b64e(u){var s="";u=new Uint8Array(u);for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
+function loadKeys(){try{keys=JSON.parse(localStorage.getItem("trip-keys")||"{}")||{}}catch(e){keys={}}}
+function saveKeys(){try{localStorage.setItem("trip-keys",JSON.stringify(keys))}catch(e){}}
+function getJSON(u){return fetch(u,{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function derive(pw,salt){var enc=new TextEncoder();
+  return crypto.subtle.importKey("raw",enc.encode(pw.normalize("NFKC")),"PBKDF2",false,["deriveKey"]).then(function(base){
+    return crypto.subtle.deriveKey({name:"PBKDF2",salt:salt,iterations:ITER,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["decrypt"])})}
+function openBlob(blob,key){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(blob.iv)},key,b64d(blob.ct)).then(function(buf){return JSON.parse(new TextDecoder().decode(buf))})}
+function rawKey(b64){return crypto.subtle.importKey("raw",b64d(b64),{name:"AES-GCM"},false,["decrypt"])}
+var index=[];
+function loadTrips(){
+  loadKeys();
+  return getJSON("data/index.json").then(function(ix){index=(ix&&ix.trips)||[];
+    var ids=Object.keys(keys).filter(function(id){return index.indexOf(id)>-1});
+    return Promise.all(ids.map(function(id){
+      return getJSON("data/"+id+".bin").then(function(blob){return rawKey(keys[id]).then(function(k){return openBlob(blob,k)})})
+        .then(function(t){t._file=id;return t},function(){return null})}));
+  }).then(function(list){
+    trips=list.filter(Boolean).sort(function(a,b){return String(a.start).localeCompare(String(b.start))});
+    loaded=true;loadErr=null;render();
+  }).catch(function(){loaded=true;loadErr="Couldn't load your trips. Connect to the internet once, then reopen the app.";render()});
+}
+function unlock(pw){
+  var todo=index.filter(function(id){return !keys[id]});
+  if(!todo.length&&!index.length)return Promise.reject(new Error("none"));
+  var found=null;
+  return todo.reduce(function(p,id){return p.then(function(){if(found)return;
+    return getJSON("data/"+id+".bin").then(function(blob){return derive(pw,b64d(blob.salt)).then(function(k){
+      return openBlob(blob,k).then(function(t){found={id:id,trip:t};return crypto.subtle.exportKey("raw",k).then(function(r){keys[id]=b64e(r);saveKeys()})},function(){})})})})},Promise.resolve())
+  .then(function(){if(!found){
+      var already=index.filter(function(id){return keys[id]});
+      throw new Error(already.length&&!todo.length?"all":"wrong")}
+    found.trip._file=found.id;trips=trips.filter(function(x){return x._file!==found.id}).concat([found.trip])
+      .sort(function(a,b){return String(a.start).localeCompare(String(b.start))});return found.trip});
+}
+function forget(t){delete keys[t._file];saveKeys();trips=trips.filter(function(x){return x!==t})}
+function boot(){
+  render();
+  if(!window.crypto||!crypto.subtle){loaded=true;loadErr="This browser can't open protected trips. Try Safari or Chrome.";render();return}
+  loadTrips();
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+  window.addEventListener("online",render);window.addEventListener("offline",render);
+}
+function offlinePill(){return navigator.onLine===false?'<span class="offline" title="Showing the copy saved on this device">Offline</span>':''}
+
+/* ---------- routing ---------- */
+function route(){
+  var h=location.hash.slice(1);
+  if(h.indexOf("trip-")===0){view.name="trip";if(view.id!==h.slice(5)){view.id=h.slice(5);view.tab=pendingTab||"plan";view.day=-1}pendingTab=null}
+  else{view.name="home";view.id=null}
+  closeLayer();render();window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);
+
+/* ---------- render ---------- */
+function render(){
+  $screen.removeAttribute("style");
+  if(view.name==="trip"){var t=trips.find(function(x){return x.id===view.id});
+    if(t)return renderTrip(t);
+    if(loaded){location.hash="";return}
+  }
+  renderHome();
+}
+
+function binSection(){
+  if(!binned.length||!canEdit)return '';
+  var h='<button class="binlink" id="binToggle" aria-expanded="'+showBin+'">Recently deleted · '+binned.length+'</button>';
+  if(showBin)h+='<div class="card bin"><p class="binnote">Deleted trips are kept for '+KEEP_DAYS+' days, then removed for good.</p>'+binned.map(function(x){var q=pal(x),left=KEEP_DAYS-dayDiff(new Date(x.deletedAt),new Date());
+    return '<div class="triprow"><span class="sw"><i style="background:'+q.accent+'"></i><i style="background:'+q.ink+'"></i><i style="background:'+q.tint+'"></i><i style="background:'+q.paper+'"></i></span><span><b>'+esc(x.name)+'</b><small>'+Math.max(left,0)+(left===1?' day':' days')+' left</small></span><span class="binact"><button class="btn ghost sm" data-restore="'+esc(x.id)+'">Restore</button><button class="iconlink" data-purge="'+esc(x.id)+'" aria-label="Delete '+esc(x.name)+' forever">Delete</button></span></div>'}).join("")+'</div>';
+  return h;
+}
+function nextTrip(){var n=today(),up=trips.filter(function(t){return parseD(t.end)>=n});return up[0]||trips[trips.length-1]}
+function renderHome(){
+  var h='<div class="bar"><span class="wordmark">Trips</span><span class="right">'+offlinePill()+(trips.length?'<button class="icon-btn primary" id="newBtn" aria-label="Add a trip" title="Add a trip">'+I.plus+'</button>':'')+'</span></div>';
+  if(loadErr){$app.innerHTML=h+'<div class="state">'+esc(loadErr)+'</div>';wireHome();return}
+  if(!loaded){$app.innerHTML=h+'<div class="state"><div class="progress" style="justify-content:center;margin:0"><span class="spin"></span>Loading trips</div></div>';wireHome();return}
+  if(!trips.length){$app.innerHTML=h+unlockCard(true);wireHome();wireUnlock(document.getElementById("uf"));return}
+  var t=nextTrip(),p=pal(t),n=today(),a=parseD(t.start),b=parseD(t.end),dd=dayDiff(n,a),live=n>=a&&n<=b,past=n>b;
+  var nDays=(t.days||[]).length,bk=t.bookings||[],todo=bk.filter(function(x){return x.status==="todo"}),done=bk.filter(function(x){return x.status==="booked"});
+  var big=live?'<b>Day '+(dayDiff(a,n)+1)+'</b><span>of '+(dayDiff(a,b)+1)+'</span>':past?'<b>Done</b><span>'+esc(range(t))+'</span>':'<b>'+dd+'</b><span>'+(dd===1?'day':'days')+' to go</span>';
+  h+='<a class="feature" href="#trip-'+esc(t.id)+'" style="'+palVars(p)+';--f-bg:'+p.accent+';--f-ink:'+p.onAccent+';--ink:'+p.onAccent+';--accent:'+p.surface+';--surface:'+p.accent+'">'+art()+
+     '<p class="kicker">'+(live?'Happening now':past?'Last trip':'Next trip')+'</p><h2>'+esc(t.name)+'</h2><p class="m">'+[range(t),t.base||t.place].filter(Boolean).map(esc).join(' · ')+'</p>'+
+     '<div class="count">'+big+'</div><div class="stats"><span>'+nDays+(nDays===1?' day':' days')+' planned</span>'+(done.length?'<span>'+done.length+' booked</span>':'')+(todo.length?'<span>'+todo.length+' to book</span>':'')+'</div></a>';
+  if(todo.length&&!past){
+    h+='<div class="h-sec"><h3>Before you go</h3><button data-goto="book">All bookings</button></div><div class="card"><ul class="mini">'+todo.map(function(x){var d=x.date?parseD(x.date):null;
+      return '<li><span class="time">'+(d?WD[d.getDay()]+" "+d.getDate():"")+'</span><span><b>'+esc(x.title)+'</b>'+(x.note?'<br><small style="color:var(--muted)">'+esc(x.note)+'</small>':'')+'</span><span class="status s-todo">To book</span></li>'}).join("")+'</ul></div>';
+  }
+  var di=live?dayDiff(a,n):0,day=(t.days||[])[di];
+  if(day&&!past){var its=((day.plans||[])[0]||{}).items||[];
+    h+='<div class="h-sec"><h3>'+(live?'Today':'Day one')+': '+esc(day.title)+'</h3><button data-goto="plan">Full plan</button></div><div class="card"><ul class="mini">'+its.map(function(i){
+      return '<li><span class="time">'+clock(i.time)+'</span><b>'+esc(i.title)+'</b><span></span></li>'}).join("")+'</ul></div>';
+  }
+  if(trips.length>1)h+='<div class="h-sec"><h3>All trips</h3><span style="font-size:13.5px;color:var(--muted)">'+trips.length+'</span></div><div class="card">'+trips.map(function(x){var q=pal(x);
+    return '<a class="triprow" href="#trip-'+esc(x.id)+'"><span class="sw"><i style="background:'+q.accent+'"></i><i style="background:'+q.ink+'"></i><i style="background:'+q.tint+'"></i><i style="background:'+q.paper+'"></i></span><span><b>'+esc(x.name)+'</b><small>'+esc(range(x))+'</small></span><span class="st">'+esc(when(x))+'</span></a>'}).join("")+'</div>';
+  if(trips.length<=1)h+='<div class="h-sec"><h3>More trips</h3></div>';
+  h+='<button class="newrow" data-act="new"><i>'+I.plus+'</i><span>Add a trip<small>Enter the password you were sent</small></span></button>';
+  h+=binSection();
+  $app.innerHTML=h;wireHome(t);
+}
+function wireHome(t){
+  var bt=document.getElementById("binToggle");if(bt)bt.onclick=function(){showBin=!showBin;render()};
+  Array.prototype.forEach.call($app.querySelectorAll("[data-restore]"),function(b){b.onclick=function(){b.disabled=true;restore(b.dataset.restore)}});
+  Array.prototype.forEach.call($app.querySelectorAll("[data-purge]"),function(b){b.onclick=function(){var x=binned.find(function(y){return y.id===b.dataset.purge});if(x)confirmPurge(x)}});
+  var nb=document.getElementById("newBtn");if(nb)nb.onclick=openNew;
+  Array.prototype.forEach.call($app.querySelectorAll('[data-act="new"]'),function(b){b.onclick=openNew});
+  Array.prototype.forEach.call($app.querySelectorAll('[data-goto]'),function(b){b.onclick=function(){pendingTab=b.dataset.goto;location.hash="trip-"+t.id}});
+}
+
+function dayIndexForToday(t){var n=today(),a=parseD(t.start),i=dayDiff(a,n);return i>=0&&i<(t.days||[]).length?i:0}
+
+function renderTrip(t){
+  var p=pal(t);$screen.setAttribute("style",palVars(p)+";background:"+p.paper);
+  if(view.day<0)view.day=dayIndexForToday(t);
+  var h='<div class="bar"><button class="back" id="back">'+I.back+'Trips</button><span class="right">'+offlinePill()+'</span></div>';
+  h+='<header class="hero">'+art()+'<p class="kicker">'+esc(t.place||"")+'</p><h1 class="trip-name">'+esc(t.name)+'</h1>'+
+     '<p class="hmeta">'+[range(t),t.travellers,t.transport].filter(Boolean).map(esc).join(' · ')+'</p><div class="facts"><span class="fact hl">'+esc(when(t))+'</span></div></header>';
+  var tabs=[["plan","Plan"],["book","Bookings"],["eat","Eat"],["info","Tips"]];
+  h+='<div class="tabs" role="tablist">'+tabs.map(function(x){return '<button role="tab" data-tab="'+x[0]+'" aria-selected="'+(view.tab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
+  h+='<div id="panel">'+panel(t)+'</div>';
+  h+='<div class="danger-zone"><button class="linkbtn" id="del">Remove from this device</button></div>';
+  $app.innerHTML=h;
+  document.getElementById("back").onclick=function(){location.hash=""};
+  var delb=document.getElementById("del");if(delb)delb.onclick=function(){confirmForget(t)};
+  var tabBtns=$app.querySelectorAll("[data-tab]");
+  Array.prototype.forEach.call(tabBtns,function(b,i){b.tabIndex=view.tab===b.dataset.tab?0:-1;b.setAttribute("aria-controls","panel");
+    b.onclick=function(){view.tab=b.dataset.tab;renderTrip(t);var nb=$app.querySelector('[data-tab="'+view.tab+'"]');if(nb)nb.focus()};
+    b.onkeydown=function(e){var d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(!d)return;e.preventDefault();var n=tabBtns[(i+d+tabBtns.length)%tabBtns.length];n.click()}});
+  var pnl=document.getElementById("panel");pnl.setAttribute("role","tabpanel");
+  wirePanel(t);wireSwipe(t);
+}
+
+function panel(t){
+  if(view.tab==="plan")return planPanel(t);
+  if(view.tab==="book")return bookPanel(t);
+  if(view.tab==="eat")return eatPanel(t);
+  return infoPanel(t);
+}
+
+function planPanel(t){
+  var days=t.days||[];if(!days.length)return '<div class="state">No days planned yet.</div>';
+  var n=today(),h='<div class="days" role="group" aria-label="Days">';
+  var todoDates={};(t.bookings||[]).forEach(function(b){if(b.status==="todo"&&b.date)todoDates[b.date]=1});
+  days.forEach(function(d,i){var dt=parseD(d.date),isT=+dt===+n;
+    h+='<button class="daybtn" data-day="'+i+'" aria-pressed="'+(i===view.day)+'" aria-label="'+WD[dt.getDay()]+" "+MO[dt.getMonth()]+" "+dt.getDate()+'"><small>'+WD[dt.getDay()]+'</small><b>'+dt.getDate()+'</b>'+(isT?'<i class="dot"></i>':'')+(todoDates[d.date]?'<i class="flag" title="Something to book"></i>':'')+'</button>'});
+  h+='</div>';
+  var d=days[view.day]||days[0],dt=parseD(d.date),plans=d.plans||[],key="plan-"+t.id+"-"+view.day;
+  var pi=Math.min(+(store(key)||0),plans.length-1);if(pi<0)pi=0;
+  h+='<div class="card"><div class="dayhead"><div class="k">Day '+(view.day+1)+' · '+WD[dt.getDay()]+" "+MO[dt.getMonth()]+" "+dt.getDate()+'</div><h3>'+esc(d.title)+'</h3>'+(d.area?'<span class="area">'+esc(d.area)+'</span>':'')+'</div>';
+  var dayTodo=(t.bookings||[]).filter(function(b){return b.date===d.date&&(b.status==="todo"||b.status==="placeholder")});
+  if((d.pack||[]).length||d.car||dayTodo.length)h+='<div class="daytools">'+((d.pack||[]).length||d.car?'<button class="tool" data-pack title="What to bring and what to leave in the car">'+I.bag+'Pack<span class="cnt">'+(d.pack||[]).length+'</span></button>':'')+(function(){if(!dayTodo.length)return '';var lbl=dayTodo.length===1?(dayTodo[0].status==="todo"?"Book: ":"Placeholder: ")+esc(dayTodo[0].title):dayTodo.length+" to book";var warn=dayTodo.some(function(b){return b.status==="todo"});return '<button class="tool'+(warn?' warn':'')+'" data-tobook title="What still needs booking today">'+lbl+'</button>'})()+'</div>';
+  if(plans.length>1)h+='<div class="seg" role="group" aria-label="Choose a plan">'+plans.map(function(pl,k){return '<button data-plan="'+k+'" aria-pressed="'+(k===pi)+'">'+esc(pl.label)+'</button>'}).join("")+'</div>';
+  var items=(plans[pi]||{items:[]}).items||[];
+  var isToday=+dt===+today(),nowIx=-1;if(isToday){var nm=new Date().getHours()*60+new Date().getMinutes();items.forEach(function(it,ix){if(mins(it.time)>=0&&mins(it.time)<=nm)nowIx=ix})}
+  var present=[];items.forEach(function(it){var k=effKind(t,d,it);if(present.indexOf(k)<0)present.push(k)});
+  h+='<div class="legend" aria-hidden="true">'+["fly","move","do","eat","booked"].filter(function(k){return present.indexOf(k)>-1}).map(function(k){return '<span><i class="kind '+k+'">'+I[k]+'</i>'+KLABEL[k]+'</span>'}).join("")+'<em>Tap a stop for details</em></div>';
+  h+='<ul class="items">'+items.map(function(it,ix){var bk=bookingFor(t,d,it),k=effKind(t,d,it);var has=it.more||it.cost||it.where||it.park;
+    var meta=(it.cost?'<span>'+esc(it.cost)+'</span>':'')+(it.where?'<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(it.where)+'" target="_blank" rel="noopener">Open in Maps</a>':'');
+    return '<li class="'+(has?'':'flat')+(ix===nowIx?' now':'')+'"><button class="row" '+(has?'aria-expanded="false"':'tabindex="-1" style="cursor:default"')+'><div class="time">'+clock(it.time)+'</div><div class="kind '+k+'" title="'+KLABEL[k]+'" aria-hidden="true">'+I[k]+'</div><div class="it"><b><span class="sr">'+KLABEL[k]+': </span>'+esc(it.title)+(bk&&(bk.status==="todo"||bk.status==="placeholder")?'<span class="itag s-'+bk.status+'">'+SLABEL[bk.status]+'</span>':'')+(ix===nowIx?'<span class="nowtag">Now</span>':'')+'</b>'+(it.detail?'<span>'+esc(it.detail)+'</span>':'')+'</div>'+(has?I.chev:'<span></span>')+'</button>'+
+      (has?'<div class="more"><div><div class="in">'+(it.more?'<p>'+esc(it.more)+'</p>':'')+(it.park?'<p class="park"><i aria-hidden="true">P</i><span><b>Parking</b> '+esc(it.park)+'</span></p>':'')+(meta?'<div class="meta">'+meta+'</div>':'')+'</div></div></div>':'')+'</li>'}).join("")+'</ul>';
+  if(d.note)h+='<div class="note">'+esc(d.note)+'</div>';
+  return h+'</div>';
+}
+
+function bookPanel(t){
+  var h='';
+  if((t.flights||[]).length){h+='<div class="sec-h">Flights</div><div class="card"><ul class="rows">'+t.flights.map(function(f){var dt=parseD(f.date);
+    return '<li><b>'+esc(f.from)+' → '+esc(f.to)+'</b><span class="sub">'+WD[dt.getDay()]+" "+MO[dt.getMonth()]+" "+dt.getDate()+' · '+clock(f.depart)+' to '+clock(f.arrive)+'</span><span class="end price">'+esc(f.code||"")+'</span></li>'}).join("")+'</ul></div>'}
+  var L={todo:"To book",placeholder:"Placeholder",booked:"Booked",door:"Walk-in",optional:"Optional"},ORD=["todo","placeholder","booked","door","optional"];
+  var bks=(t.bookings||[]).slice().sort(function(a,b){var x=ORD.indexOf(a.status),y=ORD.indexOf(b.status);if(x<0)x=9;if(y<0)y=9;return x-y||String(a.date).localeCompare(String(b.date))});
+  if(bks.length){var nt=bks.filter(function(b){return b.status==="todo"}).length;h+='<div class="sec-h">Plans and tickets'+(nt?' <span class="tally">'+nt+' still to book</span>':'')+'</div><div class="card"><ul class="rows">'+bks.map(function(b){var s=L[b.status]?b.status:"optional",dt=b.date?parseD(b.date):null;
+    return '<li><b>'+esc(b.title)+'</b><span class="sub">'+(dt?WD[dt.getDay()]+" "+MO[dt.getMonth()]+" "+dt.getDate()+(b.cost?' · ':''):'')+esc(b.cost||"")+(b.note?'<br>'+esc(b.note):'')+'</span><span class="end"><span class="status s-'+s+'">'+L[s]+'</span></span></li>'}).join("")+'</ul></div>'}
+  return h||'<div class="state">Nothing to book.</div>';
+}
+
+function eatPanel(t){
+  var h='';
+  var groups={};(t.food||[]).forEach(function(f){(groups[f.area||"Around"]=groups[f.area||"Around"]||[]).push(f)});
+  if((t.food||[]).length)h+='<p class="pricekey">Prices per person: $ under US$12 · $$ US$12–25 · $$$ over US$25</p>';
+  Object.keys(groups).forEach(function(g){h+='<div class="sec-h">'+esc(g)+'</div><div class="card"><ul class="rows">'+groups[g].map(function(f){
+    return '<li><b>'+esc(f.name)+'</b><span class="sub">'+esc(f.order||"")+'</span><span class="end price">'+esc(f.price||"")+'</span></li>'}).join("")+'</ul></div>'});
+  var tastes=t.tastes||[];
+  if(tastes.length){var done=localTasted(t);
+    h+='<div class="sec-h">Taste list <span class="tally">'+done.filter(function(x){return tastes.indexOf(x)>-1}).length+' / '+tastes.length+'</span></div><div class="card"><ul class="checks">'+tastes.map(function(x,i){
+      return '<li><label><input type="checkbox" data-taste="'+i+'"'+(done.indexOf(x)>-1?' checked':'')+'><span>'+esc(x)+'</span></label></li>'}).join("")+'</ul></div>'}
+  return h||'<div class="state">No food spots yet.</div>';
+}
+
+function infoPanel(t){
+  if(!(t.notes||[]).length)return '<div class="state">No notes yet.</div>';
+  return '<div class="card"><ul class="rows">'+t.notes.map(function(n){return '<li><b>'+esc(n.title)+'</b><span class="sub">'+esc(n.text)+'</span></li>'}).join("")+'</ul></div>';
+}
+
+function wirePanel(t){
+  Array.prototype.forEach.call($app.querySelectorAll("[data-day]"),function(b){b.onclick=function(){view.day=+b.dataset.day;rerenderPanel(t)}});
+  Array.prototype.forEach.call($app.querySelectorAll("[data-plan]"),function(b){b.onclick=function(){store("plan-"+t.id+"-"+view.day,b.dataset.plan);rerenderPanel(t)}});
+  Array.prototype.forEach.call($app.querySelectorAll("[data-taste]"),function(c){c.onchange=function(){
+    var x=t.tastes[+c.dataset.taste],done=localTasted(t),i=done.indexOf(x);
+    if(c.checked&&i<0)done.push(x);if(!c.checked&&i>-1)done.splice(i,1);
+    store("tasted-"+t.id,JSON.stringify(done));rerenderPanel(t);
+  }});
+  var pk=$app.querySelector("[data-pack]");if(pk)pk.onclick=function(){openPack(t)};
+  Array.prototype.forEach.call($app.querySelectorAll("[data-tobook]"),function(tb){tb.onclick=function(){openDayBook(t)}});
+  Array.prototype.forEach.call($app.querySelectorAll('.items .row[aria-expanded]'),function(b){b.onclick=function(){var li=b.parentNode,o=!li.classList.contains('open');li.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o))}});
+  var sel=$app.querySelector('.daybtn[aria-pressed="true"]');if(sel&&sel.scrollIntoView)sel.scrollIntoView({block:"nearest",inline:"center"});
+}
+var swipeT=null;
+function wireSwipe(t){var p=document.getElementById("panel");if(!p||p.__sw)return;p.__sw=1;
+  p.addEventListener("touchstart",function(e){if(view.tab!=="plan"||e.target.closest(".days"))return;var c=e.touches[0];swipeT={x:c.clientX,y:c.clientY}},{passive:true});
+  p.addEventListener("touchend",function(e){if(!swipeT)return;var c=e.changedTouches[0],dx=c.clientX-swipeT.x,dy=c.clientY-swipeT.y;swipeT=null;
+    if(Math.abs(dx)>60&&Math.abs(dy)<45){var n=(t.days||[]).length,d=view.day+(dx<0?1:-1);if(d>=0&&d<n){view.day=d;rerenderPanel(t)}}},{passive:true});}
+function bookingFor(t,d,it){var title=String(it.title||"").toLowerCase();
+  return (t.bookings||[]).find(function(b){if(b.date!==d.date)return false;var m=String(b.match||b.title||"").toLowerCase();return m&&title.indexOf(m)>-1})||null}
+function effKind(t,d,it){var bk=bookingFor(t,d,it),k=kindOf(it);if(k==="booked"&&bk&&bk.status!=="booked")k=/lunch|dinner|breakfast/i.test(it.title)?"eat":"do";return k}
+var SLABEL={todo:"To book",placeholder:"Placeholder",booked:"Booked",door:"Walk-in",optional:"Optional"};
+function localTasted(t){try{return JSON.parse(store("tasted-"+t.id)||"[]")||[]}catch(e){return[]}}
+function openDayBook(t){
+  var d=(t.days||[])[view.day];if(!d)return;var dt=parseD(d.date);
+  var list=(t.bookings||[]).filter(function(b){return b.date===d.date&&(b.status==="todo"||b.status==="placeholder")});
+  openLayer('<div class="sheet" role="dialog" aria-labelledby="dbh"><div class="grab"></div><p class="kicker">Day '+(view.day+1)+' · '+WD[dt.getDay()]+' '+MO[dt.getMonth()]+' '+dt.getDate()+'</p><h2 id="dbh">Still to book today</h2>'+
+    '<div class="card"><ul class="rows">'+list.map(function(b){return '<li><b>'+esc(b.title)+'</b><span class="sub">'+esc(b.note||"")+(b.cost?(b.note?' · ':'')+esc(b.cost):'')+'</span><span class="end"><span class="status s-'+b.status+'">'+SLABEL[b.status]+'</span></span></li>'}).join("")+'</ul></div>'+
+    '<div class="actions"><button class="btn ghost" id="dball">All bookings</button><button class="btn" id="dbdone">Done</button></div></div>');
+  document.getElementById("dbdone").onclick=closeLayer;
+  document.getElementById("dball").onclick=function(){closeLayer();view.tab="book";renderTrip(t);window.scrollTo(0,0)};
+}
+function openPack(t){
+  var d=(t.days||[])[view.day];if(!d)return;var key="pack-"+t.id+"-"+d.date,done={};try{done=JSON.parse(store(key)||"{}")||{}}catch(e){}
+  var dt=parseD(d.date),items=d.pack||[];
+  openLayer('<div class="sheet" role="dialog" aria-labelledby="pkh"><div class="grab"></div><p class="kicker">Day '+(view.day+1)+' · '+WD[dt.getDay()]+' '+MO[dt.getMonth()]+' '+dt.getDate()+'</p><h2 id="pkh">Pack for today</h2>'+
+    (items.length?'<div class="card"><ul class="checks">'+items.map(function(x,i){return '<li><label><input type="checkbox" data-pk="'+i+'"'+(done[i]?' checked':'')+'><span>'+esc(x)+'</span></label></li>'}).join("")+'</ul></div>':'')+
+    (d.car?'<div class="carnote"><b>Leave in the car</b><span>'+esc(d.car)+'</span></div>':'')+
+    '<p class="sheetfoot">Anything left in the car goes in the trunk, out of sight.</p><div class="actions"><button class="btn" id="pkdone">Done</button></div></div>');
+  document.getElementById("pkdone").onclick=closeLayer;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pk]"),function(c){c.onchange=function(){done[c.dataset.pk]=c.checked;store(key,JSON.stringify(done))}});
+}
+function rerenderPanel(t){document.getElementById("panel").innerHTML=panel(t);wirePanel(t)}
+
+/* ---------- layers ---------- */
+function closeLayer(){$layer.innerHTML="";document.body.style.overflow=""}
+function openLayer(html,center){
+  $layer.innerHTML='<div class="overlay'+(center?' center':'')+'" id="ov">'+html+'</div>';
+  document.body.style.overflow="hidden";
+  document.getElementById("ov").addEventListener("click",function(e){if(e.target.id==="ov"&&!busy)closeLayer()});
+}
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!busy)closeLayer()});
+
+function confirmDelete(t){
+  openLayer('<div class="dialog" role="alertdialog" aria-labelledby="dh" aria-describedby="dd"><h2 id="dh">Delete '+esc(t.name)+'?</h2><p id="dd">It moves to Recently deleted on the Trips page. You can restore it there for '+KEEP_DAYS+' days.</p><div class="actions"><button class="btn ghost" id="no">Cancel</button><button class="btn danger" id="yes">Delete</button></div><div id="derr"></div></div>',true);
+  document.getElementById("no").onclick=closeLayer;document.getElementById("no").focus();
+  document.getElementById("yes").onclick=function(){
+    this.disabled=true;
+    db.collection("trips").doc(t.id).update({deletedAt:new Date().toISOString()}).then(function(){
+      closeLayer();location.hash="";toast(esc(t.name)+" deleted",function(){restore(t.id)});
+    }).catch(function(){document.getElementById("derr").innerHTML='<p class="err">You don\'t have permission to delete this trip.</p>'});
+  };
+}
+function restore(id){
+  return db.collection("trips").doc(id).update({deletedAt:null}).then(function(){
+    var x=trips.concat(binned).find(function(y){return y.id===id});toast((x?esc(x.name):"Trip")+" restored")
+  }).catch(function(){toast("Couldn't restore the trip. Try again.")});
+}
+function confirmPurge(x){
+  openLayer('<div class="dialog" role="alertdialog" aria-labelledby="ph"><h2 id="ph">Delete '+esc(x.name)+' forever?</h2><p>This removes the whole plan for good. It can\'t be restored afterwards.</p><div class="actions"><button class="btn ghost" id="no">Cancel</button><button class="btn danger" id="yes">Delete forever</button></div></div>',true);
+  document.getElementById("no").onclick=closeLayer;document.getElementById("no").focus();
+  document.getElementById("yes").onclick=function(){this.disabled=true;db.collection("trips").doc(x.id).delete().then(closeLayer).catch(closeLayer)};
+}
+function purgeOld(){
+  var cut=Date.now()-KEEP_DAYS*864e5;
+  binned.forEach(function(x){if(new Date(x.deletedAt).getTime()<cut)db.collection("trips").doc(x.id).delete().catch(function(){})});
+}
+var toastTimer=null;
+function toast(html,undo){
+  var el=document.getElementById("toast");
+  el.innerHTML='<span>'+html+'</span>'+(undo?'<button type="button" id="undoBtn">Undo</button>':'');
+  el.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove("show")},undo?10000:4000);
+  if(undo){var u=document.getElementById("undoBtn");u.onclick=function(){u.disabled=true;clearTimeout(toastTimer);el.classList.remove("show");undo()}}
+}
+
+/* ---------- new trip ---------- */
+var busy=false;
+var INTERESTS=["Beaches","Local food","Hiking","History","Snorkelling","Nightlife","Markets","Culture","Wildlife","Day trips"];
+function unlockCard(first){
+  return '<div class="unlock"><h2>'+(first?'Open your trip':'Add a trip')+'</h2><p>'+(first?'Enter the password you were sent with the link.':'Enter the password for another trip.')+'</p>'+
+   '<form id="uf" novalidate><label class="sr" for="pw">Trip password</label><div class="pwrow"><input class="inp" id="pw" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="Trip password" required><button class="btn" id="go">Open</button></div><p class="formerr" id="uerr" role="alert"></p></form>'+
+   '<p class="devnote">Once it opens, the trip is saved on this device and works without internet. Add it to your home screen to use it like an app.</p></div>';
+}
+function wireUnlock(f){if(!f)return;var pw=f.querySelector("#pw"),go=f.querySelector("#go"),err=f.querySelector("#uerr");
+  f.onsubmit=function(e){e.preventDefault();var v=pw.value.trim();if(!v){err.textContent="Enter the password.";pw.focus();return}
+    if(!index.length&&navigator.onLine===false){err.textContent="You're offline. Connect once to add a trip.";return}
+    go.disabled=true;go.textContent="Opening";err.textContent="";busy=true;
+    unlock(v).then(function(t){busy=false;closeLayer();location.hash="trip-"+t.id;render();toast(esc(t.name)+" added to this device")},
+      function(e){busy=false;go.disabled=false;go.textContent="Open";
+        err.textContent=e.message==="all"?"Every trip is already on this device.":navigator.onLine===false?"You're offline. Connect once to add a trip.":"That password didn't open a trip. Check it and try again.";pw.select()})};
+  setTimeout(function(){pw.focus()},50)}
+function openNew(){
+  openLayer('<div class="sheet" role="dialog" aria-label="Add a trip"><div class="grab"></div>'+unlockCard(false)+'</div>');
+  wireUnlock(document.getElementById("uf"));
+}
+function confirmForget(t){
+  openLayer('<div class="dialog" role="alertdialog" aria-labelledby="dh" aria-describedby="dd"><h2 id="dh">Remove '+esc(t.name)+'?</h2><p id="dd">It disappears from this device only. You can add it back any time with its password.</p><div class="actions"><button class="btn ghost" id="no">Cancel</button><button class="btn danger" id="yes">Remove</button></div></div>',true);
+  document.getElementById("no").onclick=closeLayer;document.getElementById("no").focus();
+  document.getElementById("yes").onclick=function(){forget(t);closeLayer();location.hash="";render();toast(esc(t.name)+" removed from this device")};
+}
+function fld(id,label,type,ph,req){return '<div class="field"><label for="f-'+id+'">'+label+'</label><input class="inp" id="f-'+id+'" type="'+type+'" placeholder="'+ph+'"'+(req?' required':'')+'></div>'}
+function sel(id,label,opts){return '<div class="field"><label for="f-'+id+'">'+label+'</label><select class="inp" id="f-'+id+'">'+opts.map(function(o){return '<option>'+o+'</option>'}).join("")+'</select></div>'}
+function val(id){return (document.getElementById("f-"+id).value||"").trim()}
+
+function generate(){
+  var msg=document.getElementById("nmsg"),go=document.getElementById("go");
+  var dest=val("dest"),start=val("start"),end=val("end");
+  if(!dest||!start||!end){msg.innerHTML='<p class="err">Add a destination and both dates.</p>';return}
+  if(end<start){msg.innerHTML='<p class="err">The last day has to be on or after the first day.</p>';return}
+  var nDays=dayDiff(parseD(start),parseD(end))+1;
+  if(nDays>21){msg.innerHTML='<p class="err">Plans are limited to 21 days.</p>';return}
+  var ints=Array.prototype.filter.call(document.querySelectorAll("#ints button"),function(b){return b.getAttribute("aria-pressed")==="true"}).map(function(b){return b.textContent});
+  busy=true;go.disabled=true;msg.innerHTML='<div class="progress"><span class="spin"></span>Drafting your plan. This takes about a minute.</div>';
+  var prompt="You are planning a real trip. Return ONLY a JSON object, no prose.\n\nTrip:\n"+
+   "- Destination: "+dest+"\n- Staying in: "+(val("base")||"choose a sensible base")+"\n- Dates: "+start+" to "+end+" ("+nDays+" days)\n"+
+   "- Arrival time on day 1: "+(val("arr")||"unknown")+"\n- Departure time on last day: "+(val("dep")||"unknown")+"\n"+
+   "- Travellers: "+val("who")+"\n- Getting around: "+val("move")+"\n- Budget: "+val("budget")+"\n- Interests: "+(ints.join(", ")||"general")+"\n- Already booked: "+(val("booked")||"nothing")+"\n\n"+
+   "Rules: name real places, local food spots over tourist traps, realistic times and travel between places, 3 to 6 items per day, account for public holidays and closures on these dates. "+
+   "Write short plain sentences. Never use em dashes. Use 24-hour times like 09:30.\n\n"+
+   "JSON shape:\n{\"name\":\"short destination name, 1-2 words\",\"place\":\"area, country\",\"base\":\"where staying\",\"travellers\":\"e.g. Two of us\",\"transport\":\"e.g. Rental car\","+
+   "\"palette\":{\"paper\":\"#hex page background, light\",\"surface\":\"#hex card background, lighter than paper\",\"ink\":\"#hex main text, dark\",\"muted\":\"#hex secondary text, 4.5:1 on surface\",\"line\":\"#hex hairline borders\",\"accent\":\"#hex signature colour drawn from the destination (flag, landscape or architecture)\",\"onAccent\":\"#hex text on accent, 4.5:1 contrast\",\"tint\":\"#hex soft neutral or accent tint for chips\"},"+
+   "\"days\":[{\"date\":\"YYYY-MM-DD\",\"title\":\"4-6 words\",\"area\":\"region of the island or city\",\"note\":\"optional single practical tip\",\"plans\":[{\"label\":\"Plan\",\"items\":[{\"time\":\"HH:MM\",\"kind\":\"fly|move|do|eat|booked\",\"title\":\"short\",\"detail\":\"one short line\",\"more\":\"2-3 sentences: what it is, what to do or order, a practical tip\",\"cost\":\"optional, e.g. US$15 each\",\"where\":\"Google Maps search text for the place\"}]}]}],"+
+   "\"bookings\":[{\"title\":\"\",\"date\":\"YYYY-MM-DD\",\"status\":\"booked|todo|door|optional\",\"cost\":\"e.g. US$15 each\",\"note\":\"\"}],"+
+   "\"food\":[{\"name\":\"\",\"area\":\"\",\"order\":\"what to order\",\"price\":\"$, $$ or $$$\"}],\"tastes\":[\"8-12 local dishes or drinks\"],\"notes\":[{\"title\":\"\",\"text\":\"\"}]}\n"+
+   "Include exactly one day object per date. Use two plans on a day only when there is a real choice to make.";
+  window.__sample.json(prompt,{modelTier:"complex"}).then(function(out){
+    var t=clean(out,{dest:dest,start:start,end:end,base:val("base")});
+    var id=slug(t.name)+"-"+start.slice(0,4)+"-"+Math.random().toString(36).slice(2,6);
+    return db.collection("trips").doc(id).set(t).then(function(){busy=false;closeLayer();location.hash="trip-"+id});
+  }).catch(function(e){
+    busy=false;go.disabled=false;
+    var m=e&&e.code==="not_granted"?"Planning needs your permission. Try again and allow it.":e&&e.code==="rate_limited"?"Too many requests right now. Wait a minute and try again.":"The plan couldn't be created. Try again.";
+    msg.innerHTML='<p class="err">'+m+'</p>';
+  });
+}
+function str(v,n){return String(v==null?"":v).replace(/—/g,", ").slice(0,n||200)}
+function clean(o,f){
+  o=o&&typeof o==="object"?o:{};
+  var t={name:str(o.name||f.dest,40),place:str(o.place||f.dest,80),base:str(o.base||f.base,80),travellers:str(o.travellers,40),transport:str(o.transport,40),start:f.start,end:f.end,palette:{},createdAt:new Date().toISOString()};
+  var p=o.palette||{};for(var k in DEFAULT_PAL)t.palette[k]=hex(p[k],DEFAULT_PAL[k]);
+  t.days=(Array.isArray(o.days)?o.days:[]).slice(0,21).map(function(d){return{date:str(d.date,10),title:str(d.title,80),area:str(d.area,60),note:str(d.note,200),
+    plans:(Array.isArray(d.plans)?d.plans:[]).slice(0,3).map(function(pl){return{label:str(pl.label,24),items:(Array.isArray(pl.items)?pl.items:[]).slice(0,8).map(function(i){return{time:str(i.time,5),kind:str(i.kind,8),title:str(i.title,80),detail:str(i.detail,160),more:str(i.more,500),cost:str(i.cost,40),where:str(i.where,100)}})}})}});
+  t.bookings=(Array.isArray(o.bookings)?o.bookings:[]).slice(0,15).map(function(b){return{title:str(b.title,80),date:str(b.date,10),status:str(b.status,10),cost:str(b.cost,40),note:str(b.note,160)}});
+  t.food=(Array.isArray(o.food)?o.food:[]).slice(0,20).map(function(x){return{name:str(x.name,60),area:str(x.area,60),order:str(x.order,120),price:str(x.price,4)}});
+  t.tastes=(Array.isArray(o.tastes)?o.tastes:[]).slice(0,14).map(function(x){return str(x,50)});
+  t.notes=(Array.isArray(o.notes)?o.notes:[]).slice(0,10).map(function(n){return{title:str(n.title,40),text:str(n.text,200)}});
+  t.flights=[];t.tasted=[];
+  return t;
+}
+
+route();boot();
+})();
+</script>
+</body>
+</html>
