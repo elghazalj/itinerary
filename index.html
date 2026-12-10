@@ -194,10 +194,14 @@ textarea.inp{height:84px;padding:12px 14px;resize:vertical}
 
 /* Home */
 .wordmark{font-weight:700;font-size:17px;letter-spacing:-.02em}
-/* Home: passport-style guilloche ground tinted by the next trip */
+/* Home: a warm sky tinted by the next trip, with a dotted flight path drifting across the top */
 .screen{position:relative}
-.screen.home::before{content:"";position:absolute;left:0;right:0;top:0;height:560px;background:var(--guil) center top/1100px auto repeat-x;-webkit-mask:linear-gradient(#000 35%,transparent);mask:linear-gradient(#000 35%,transparent);pointer-events:none}
-.screen.home .app{position:relative}
+.screen.home{isolation:isolate;background:linear-gradient(180deg,color-mix(in srgb,var(--h-acc,#F2B705) 16%,var(--paper)) 0,var(--paper) 460px)}
+.screen.home .bar{position:relative;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.hsky{position:absolute;left:0;top:0;width:100%;height:240px;z-index:-1;pointer-events:none;overflow:visible}
+.hsky .pl{offset-rotate:auto 90deg;animation:fly 16s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes fly{0%{offset-distance:0%;opacity:0}8%{opacity:1}92%{opacity:1}100%{offset-distance:100%;opacity:0}}
+@media (prefers-reduced-motion:reduce){.hsky .pl{animation:none;offset-distance:62%}}
 /* Next trip: photo card with the first day tucked underneath */
 .next{margin-top:10px;border-radius:26px;overflow:hidden;background:var(--surface);border:1px solid var(--line);box-shadow:0 18px 40px -24px rgba(20,20,20,.35)}
 .feature{display:block;position:relative;overflow:hidden;height:clamp(300px,82vw,380px);color:#fff;text-decoration:none;background:#0F5F74;-webkit-tap-highlight-color:transparent}
@@ -236,6 +240,69 @@ textarea.inp{height:84px;padding:12px 14px;resize:vertical}
 .fold .dot{width:8px;height:8px;border-radius:50%;background:var(--todo);flex:0 0 auto}
 .fold .mini{border-top:1px solid var(--line)}
 .fold .allb{display:block;width:100%;text-align:center;padding:13px;border:0;border-top:1px solid var(--line);background:none;font-size:13.5px;font-weight:600;color:var(--muted)}
+
+/* Later trips: picture rows */
+.later{display:grid;gap:10px}
+.later .triprow{grid-template-columns:72px 1fr auto;gap:14px;padding:10px 14px 10px 10px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.later .thumb{position:relative;width:72px;height:72px;border-radius:12px;overflow:hidden;display:block}
+.later .thumb .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.later .tx small{display:block}
+.more .in{position:relative;z-index:1}
+.later .tbd{margin-top:4px;color:var(--q)!important;font-weight:600}
+.later .triprow .st{padding:5px 10px;border-radius:999px;background:var(--q);color:var(--qo);font-weight:600;white-space:nowrap}
+
+/* Trip page: a postcard hero that bleeds under the bar */
+.screen.trip .bar{margin:0 -20px;padding:0 20px;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;transition:background .2s}
+.screen.trip.scrolled .bar{background:color-mix(in srgb,var(--paper) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.screen.trip:not(.scrolled) .back{height:36px;padding:0 14px 0 8px;border-radius:999px;background:rgba(20,20,20,.28);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff}
+.thero{position:relative;overflow:hidden;margin:-64px -20px 0;height:clamp(360px,96vw,460px);color:#fff;background:#0F5F74}
+@media (min-width:640px){.thero{border-radius:0 0 28px 28px}}
+.thero .tbg{position:absolute;inset:-2px;will-change:transform}
+.thero .tbg .bg{width:100%;height:100%;object-fit:cover;display:block}
+.thero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.32) 0,transparent 22%,transparent 38%,rgba(10,10,10,.78) 100%)}
+.thero .art{z-index:1;width:132px;right:6px;top:58px}
+.thero .art>circle:first-child{display:none}
+.thero .tin{position:absolute;left:20px;right:20px;bottom:46px;z-index:2}
+.thero .tin>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.thero .tin>:nth-child(2){animation-delay:.06s}.thero .tin>:nth-child(3){animation-delay:.12s}.thero .tin>:nth-child(4){animation-delay:.18s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.thero .kicker{color:#fff;opacity:.85}
+.thero .trip-name{color:#fff;margin:8px 0 6px;text-shadow:0 2px 24px rgba(0,0,0,.25)}
+.thero .hmeta{margin:0 0 14px;font-size:14.5px;color:#fff;opacity:.95;max-width:none}
+.thero .fact{background:rgba(255,255,255,.2);border:0;color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.thero .fact.hl{background:var(--accent);color:var(--on-accent)}
+/* Flights as a torn ticket that overlaps the hero */
+.ticket{all:unset;box-sizing:border-box;position:relative;z-index:3;display:grid;grid-template-columns:1fr 1fr;width:100%;margin:-30px 0 18px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 30px -20px rgba(0,0,0,.35);cursor:pointer;animation:rise .7s .22s cubic-bezier(.2,.8,.2,1) both}
+.ticket:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.ticket>div{padding:12px 16px 13px}
+.ticket>div+div{border-left:2px dashed var(--line);position:relative}
+.ticket>div+div::before,.ticket>div+div::after{content:"";position:absolute;left:-9px;width:16px;height:16px;border-radius:50%;background:var(--paper)}
+.ticket>div+div::before{top:-9px;border-bottom:1px solid var(--line)}
+.ticket>div+div::after{bottom:-9px;border-top:1px solid var(--line)}
+.ticket small{display:block;font-size:11.5px;color:var(--muted);font-weight:500}
+.ticket b{display:flex;align-items:center;gap:6px;font-size:18px;letter-spacing:-.02em;margin:3px 0 1px}
+.ticket b svg{width:14px;height:14px;transform:rotate(90deg);color:var(--muted)}
+.ticket span{font-size:13px;color:var(--muted);white-space:nowrap}
+/* Stops as a timeline */
+.items li{position:relative;border-top:0!important}
+.items li::before{content:"";position:absolute;left:90px;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--line)}
+.items li:first-child::before{top:28px}
+.items li:last-child::before{bottom:auto;height:28px}
+.items li:only-child::before{display:none}
+.kind{position:relative;z-index:1;box-shadow:0 0 0 4px var(--surface)}
+.items li.now .kind{box-shadow:0 0 0 4px var(--surface),0 0 0 6px var(--accent);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 4px var(--surface),0 0 0 9px color-mix(in srgb,var(--accent) 30%,transparent)}}
+@media (max-width:420px){.items li::before{left:81px}}
+.dayhead h3{font-size:24px}
+/* Not planned yet */
+.blank{padding:22px 20px;text-align:left}
+.blank h3{font-size:22px;letter-spacing:-.02em;margin:0 0 6px}
+.blank p{color:var(--muted);margin:0 0 14px}
+.blank ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.blank li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.blank li b{font-weight:600}
+.blank li span{grid-column:2;color:var(--muted);font-size:14px}
+.blank .kind{grid-row:1/3}
 
 /* Entry film: boarding pass, then a cabin window, the shade lifts, clouds part, the island fills the screen */
 .intro{position:fixed;inset:0;z-index:60;overflow:hidden;background:var(--i-bg);animation:cabin .5s 1.25s forwards;transition:opacity .5s ease}
@@ -516,7 +583,7 @@ function binSection(){
   return h;
 }
 /* An illustrated island scene, used when a trip has no photo yet */
-function scene(){return '<svg class="bg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+
+function scene(t){if(t&&t.scene==="cedar")return cedarScene();return '<svg class="bg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+
  '<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FBFD6"/><stop offset=".62" stop-color="#F6E6C4"/></linearGradient>'+
  '<linearGradient id="se" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E9BB0"/><stop offset="1" stop-color="#0C5468"/></linearGradient>'+
  '<radialGradient id="su"><stop offset="0" stop-color="#FFF6D8"/><stop offset=".45" stop-color="#FFD86A"/><stop offset="1" stop-color="#FFD86A" stop-opacity="0"/></radialGradient></defs>'+
@@ -529,15 +596,25 @@ function scene(){return '<svg class="bg" viewBox="0 0 400 300" preserveAspectRat
  '<path d="M74 268c4-44 14-86 36-120" stroke="#5A4531" stroke-width="7" fill="none" stroke-linecap="round"/>'+
  '<g fill="#2C6444"><path d="M110 148c-22-14-50-12-70 4 22-6 44-4 70-4z"/><path d="M110 148c-10-24-34-36-58-34 22 8 40 20 58 34z"/><path d="M110 148c10-24 34-34 60-30-24 4-44 16-60 30z"/><path d="M110 148c24-8 50-2 66 16-22-10-44-14-66-16z"/><path d="M110 148c-4 22-18 40-38 50 16-16 28-32 38-50z"/><path d="M110 148c14 18 18 40 12 58-2-22-6-40-12-58z"/></g>'+
  '<path d="M74 268c-14 0-26 4-34 10h70c-8-6-20-10-36-10z" fill="#E4CB98"/></svg>'}
-var guilCache={};
-function guilloche(col){if(guilCache[col])return guilCache[col];var W=1100,ps=[];
-  for(var i=0;i<34;i++){var d="",d2="";for(var x=0;x<=W;x+=8){
-    var y=40+i*6+22*Math.sin(x/110+i*.16)+6*Math.sin(x/37),y2=40+i*6+22*Math.sin(x/110-i*.16+Math.PI)+6*Math.sin(x/37+1.5);
-    d+=(x?"L":"M")+x+" "+y.toFixed(1);d2+=(x?"L":"M")+x+" "+y2.toFixed(1)}
-    ps.push('<path d="'+d+'"/><path d="'+d2+'"/>')}
-  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="300" fill="none" stroke="'+col+'" stroke-width=".6" stroke-opacity=".5">'+ps.join("")+'</svg>';
-  return guilCache[col]='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'}
-function photoOf(t){return t.photo?'<img class="bg" src="'+esc(t.photo)+'" alt="">':scene()}
+function homeSky(p){var W=$screen.clientWidth||innerWidth,y0=150,y1=118,cy=-6;
+  var d="M-20 "+y0+" Q "+(W/2)+" "+cy+" "+(W+20)+" "+y1;
+  return '<svg class="hsky" width="'+W+'" height="240" viewBox="0 0 '+W+' 240" aria-hidden="true"><defs><radialGradient id="hglow"><stop offset="0" stop-color="'+p.accent+'" stop-opacity=".55"/><stop offset="1" stop-color="'+p.accent+'" stop-opacity="0"/></radialGradient></defs>'+
+   '<circle cx="'+(W-30)+'" cy="10" r="150" fill="url(#hglow)"/>'+
+   '<path d="'+d+'" fill="none" stroke="'+p.ink+'" stroke-opacity=".28" stroke-width="2" stroke-dasharray="0 9" stroke-linecap="round"/>'+
+   '<g class="pl" style="offset-path:path(\''+d+'\')"><g transform="translate(-9 -9) scale(1.1)" fill="'+p.ink+'" fill-opacity=".7"><path d="M8 1.8c.7 0 1.1.6 1.1 1.3v3.6l5 2.7v1.4l-5-1.4v2.8l1.5 1.1v1.1L8 13.6l-2.6.8v-1.1l1.5-1.1V9.4l-5 1.4V9.4l5-2.7V3.1C6.9 2.4 7.3 1.8 8 1.8z"/></g></g></svg>'}
+function cedarScene(){return '<svg class="bg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+
+ '<linearGradient id="lsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FB4CC"/><stop offset=".7" stop-color="#F4E1CC"/></linearGradient>'+
+ '<radialGradient id="lsu"><stop offset="0" stop-color="#FFF1DA"/><stop offset=".4" stop-color="#FFD9A6"/><stop offset="1" stop-color="#FFD9A6" stop-opacity="0"/></radialGradient></defs>'+
+ '<rect width="400" height="300" fill="url(#lsk)"/><circle cx="300" cy="150" r="80" fill="url(#lsu)"/><circle cx="300" cy="150" r="20" fill="#FFF0D6"/>'+
+ '<path d="M0 172L56 124 96 146 158 88 212 132 262 98 322 138 362 112 400 132V300H0z" fill="#9BAEBD"/>'+
+ '<g fill="#fff"><path d="M158 88l-16 14 7-1 6 5 5-6 9 2z"/><path d="M262 98l-13 12 6-1 6 4 4-5 9 1z"/><path d="M56 124l-11 9 5 0 5 3 3-4 7 1z"/><path d="M362 112l-10 9 5-1 4 3 4-4 6 1z"/></g>'+
+ '<path d="M0 200C80 162 140 176 200 190s120-20 200-6V300H0z" fill="#5F8B6B"/>'+
+ '<path d="M0 254c100-22 220-18 400 4V300H0z" fill="#2E5B42"/>'+
+ '<g fill="#1C4632"><path d="M326 252h6l-1-40h-4z" fill="#4A3626"/><ellipse cx="329" cy="236" rx="30" ry="6"/><ellipse cx="331" cy="224" rx="24" ry="5.5"/><ellipse cx="328" cy="213" rx="16" ry="5"/></g>'+
+ '<path d="M104 266h13l-2-110h-8z" fill="#4A3626"/>'+
+ '<g fill="#1B4430"><ellipse cx="108" cy="240" rx="74" ry="12"/><ellipse cx="114" cy="217" rx="60" ry="11"/><ellipse cx="104" cy="196" rx="46" ry="10"/><ellipse cx="112" cy="178" rx="32" ry="9"/><ellipse cx="108" cy="163" rx="17" ry="7"/></g>'+
+ '<g fill="#2E6B4A"><ellipse cx="104" cy="236" rx="60" ry="5"/><ellipse cx="118" cy="213" rx="44" ry="4.5"/><ellipse cx="100" cy="192" rx="32" ry="4"/><ellipse cx="114" cy="175" rx="20" ry="3.5"/></g></svg>'}
+function photoOf(t){return t.photo?'<img class="bg" src="'+esc(t.photo)+'" alt="">':scene(t)}
 function nextTrip(){var n=today(),up=trips.filter(function(t){return parseD(t.end)>=n});return up[0]||trips[trips.length-1]}
 function renderHome(){
   var h='<div class="bar"><span class="wordmark">Trips</span><span class="right">'+offlinePill()+(trips.length?'<button class="icon-btn primary" id="newBtn" aria-label="Add a trip" title="Add a trip">'+I.plus+'</button>':'')+'</span></div>';
@@ -547,7 +624,7 @@ function renderHome(){
   var t=nextTrip(),p=pal(t),n=today(),a=parseD(t.start),b=parseD(t.end),dd=dayDiff(n,a),live=n>=a&&n<=b,past=n>b;
   var nDays=(t.days||[]).length,bk=t.bookings||[],todo=bk.filter(function(x){return x.status==="todo"}),done=bk.filter(function(x){return x.status==="booked"});
   var _big=live?'<b>Day '+(dayDiff(a,n)+1)+'</b><span>of '+(dayDiff(a,b)+1)+'</span>':past?'<b>Done</b><span>'+esc(range(t))+'</span>':'<b>'+dd+'</b><span>'+(dd===1?'day':'days')+' to go</span>';
-  $screen.classList.add("home");$screen.style.setProperty("--guil",guilloche(p.accent));
+  $screen.classList.add("home");$screen.classList.remove("trip","scrolled");$screen.style.setProperty("--h-acc",p.accent);h+=homeSky(p);
   var chip=live?'Happening now':past?'Last trip':'Next trip',cd=live?'Day '+(dayDiff(a,n)+1)+' of '+(dayDiff(a,b)+1):past?'':dd===0?'Today':dd===1?'Tomorrow':'In '+dd+' days';
   h+='<div class="next"><a class="feature" aria-label="Open '+esc(t.name)+'" href="#trip-'+esc(t.id)+'" style="--f-accent:'+p.accent+';--f-on:'+p.onAccent+'">'+photoOf(t)+
      '<div class="in"><div class="top"><span class="glass">'+chip+'</span>'+(cd?'<span class="glass hl">'+cd+'</span>':'')+'</div>'+
@@ -564,8 +641,9 @@ function renderHome(){
     h+='<details class="fold"><summary><span class="dot"></span><b>'+todo.length+' still to book</b><span style="font-size:13.5px;color:var(--muted)">Before you go</span>'+I.chev+'</summary><ul class="mini">'+todo.map(function(x){var d=x.date?parseD(x.date):null;
       return '<li><span class="time">'+(d?WD[d.getDay()]+" "+d.getDate():"")+'</span><span><b>'+esc(x.title)+'</b>'+(x.note?'<br><small style="color:var(--muted)">'+esc(x.note)+'</small>':'')+'</span><span class="status s-todo">To book</span></li>'}).join("")+'</ul><button class="allb" data-goto="book">All bookings</button></details>';
   }
-  if(trips.length>1)h+='<div class="h-sec"><h3>All trips</h3><span style="font-size:13.5px;color:var(--muted)">'+trips.length+'</span></div><div class="card">'+trips.map(function(x){var q=pal(x);
-    return '<a class="triprow" href="#trip-'+esc(x.id)+'"><span class="sw"><i style="background:'+q.accent+'"></i><i style="background:'+q.ink+'"></i><i style="background:'+q.tint+'"></i><i style="background:'+q.paper+'"></i></span><span><b>'+esc(x.name)+'</b><small>'+esc(range(x))+'</small></span><span class="st">'+esc(when(x))+'</span></a>'}).join("")+'</div>';
+  var others=trips.filter(function(x){return x!==t});
+  if(others.length)h+='<div class="h-sec"><h3>'+(past?'Other trips':'Later')+'</h3></div><div class="later">'+others.map(function(x){var q=pal(x),xa=parseD(x.start),xd=dayDiff(n,xa);
+    return '<a class="triprow" href="#trip-'+esc(x.id)+'" style="--q:'+q.accent+';--qo:'+q.onAccent+'"><span class="thumb">'+photoOf(x)+'</span><span class="tx"><b>'+esc(x.name)+'</b><small>'+esc(range(x))+'</small>'+((x.days||[]).length?'':'<small class="tbd">Days not planned yet</small>')+'</span><span class="st">'+esc(when(x))+'</span></a>'}).join("")+'</div>';
   if(trips.length<=1)h+='<div class="h-sec"><h3>More trips</h3></div>';
   h+='<button class="newrow" data-act="new"><i>'+I.plus+'</i><span>Add a trip<small>Enter the password you were sent</small></span></button>';
   h+=binSection();
@@ -583,21 +661,34 @@ function wireHome(t){
   Array.prototype.forEach.call($app.querySelectorAll('[data-goto]'),function(b){b.onclick=function(){pendingTab=b.dataset.goto;location.hash="trip-"+t.id}});
 }
 
+var scrollRaf=0;
+function onScroll(){if(scrollRaf)return;scrollRaf=requestAnimationFrame(function(){scrollRaf=0;
+  if(!$screen.classList.contains("trip"))return;var y=window.scrollY||0,hero=document.querySelector(".thero");if(!hero)return;
+  var hh=hero.offsetHeight,bg=hero.querySelector(".tbg");
+  if(bg&&y<hh&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))bg.style.transform="translateY("+(y*.35)+"px) scale("+(1+y/hh*.08)+")";
+  $screen.classList.toggle("scrolled",y>hh-90)})}
+window.addEventListener("scroll",onScroll,{passive:true});
 function dayIndexForToday(t){var n=today(),a=parseD(t.start),i=dayDiff(a,n);return i>=0&&i<(t.days||[]).length?i:0}
 
 function renderTrip(t){
-  $screen.classList.remove("home");
+  $screen.classList.remove("home","scrolled");$screen.classList.add("trip");
   var p=pal(t);$screen.setAttribute("style",palVars(p)+";background:"+p.paper);
   if(view.day<0)view.day=dayIndexForToday(t);
   var h='<div class="bar"><button class="back" id="back">'+I.back+'Trips</button><span class="right">'+offlinePill()+'</span></div>';
-  h+='<header class="hero">'+art()+'<p class="kicker">'+esc(t.place||"")+'</p><h1 class="trip-name">'+esc(t.name)+'</h1>'+
-     '<p class="hmeta">'+[range(t),t.travellers,t.transport].filter(Boolean).map(esc).join(' · ')+'</p><div class="facts"><span class="fact hl">'+esc(when(t))+'</span></div></header>';
+  var nd=(t.days||[]).length;
+  h+='<header class="thero"><div class="tbg">'+photoOf(t)+'</div>'+(t.photo?'':art())+'<div class="tin"><p class="kicker">'+esc(t.place||"")+'</p><h1 class="trip-name">'+esc(t.name)+'</h1>'+
+     '<p class="hmeta">'+[range(t),t.travellers,t.transport].filter(Boolean).map(esc).join(' · ')+'</p><div class="facts"><span class="fact hl">'+esc(when(t))+'</span>'+(nd?'<span class="fact">'+nd+(nd===1?' day':' days')+'</span>':'<span class="fact">Not planned yet</span>')+'</div></div></header>';
+  var fl=t.flights||[];
+  if(fl.length){h+='<button class="ticket" id="ticket" aria-label="Flights. Open bookings">'+fl.slice(0,2).map(function(f,i){var a=airport(f.from,""),b=airport(f.to,""),dt=parseD(f.date);
+    return '<div><small>'+(i?'Home':'Out')+' · '+WD[dt.getDay()]+' '+MO[dt.getMonth()]+' '+dt.getDate()+'</small><b>'+esc(a.code)+I.fly+esc(b.code)+'</b><span>'+clock(f.depart)+' to '+clock(f.arrive)+(f.nextDay?' +1':'')+'</span></div>'}).join("")+'</button>'}
   var tabs=[["plan","Plan"],["book","Bookings"],["eat","Eat"],["info","Tips"]];
   h+='<div class="tabs" role="tablist">'+tabs.map(function(x){return '<button role="tab" data-tab="'+x[0]+'" aria-selected="'+(view.tab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
   h+='<div id="panel">'+panel(t)+'</div>';
   h+='<div class="danger-zone"><button class="linkbtn" id="del">Remove from this device</button></div>';
   $app.innerHTML=h;
   document.getElementById("back").onclick=function(){location.hash=""};
+  var tk=document.getElementById("ticket");if(tk)tk.onclick=function(){view.tab="book";renderTrip(t);var pn=document.getElementById("panel");if(pn)pn.scrollIntoView({behavior:"smooth",block:"start"})};
+  onScroll();
   var delb=document.getElementById("del");if(delb)delb.onclick=function(){confirmForget(t)};
   var tabBtns=$app.querySelectorAll("[data-tab]");
   Array.prototype.forEach.call(tabBtns,function(b,i){b.tabIndex=view.tab===b.dataset.tab?0:-1;b.setAttribute("aria-controls","panel");
@@ -615,7 +706,10 @@ function panel(t){
 }
 
 function planPanel(t){
-  var days=t.days||[];if(!days.length)return '<div class="state">No days planned yet.</div>';
+  var days=t.days||[];if(!days.length){var fl=t.flights||[];
+    return '<div class="card blank"><h3>Not planned yet</h3><p>The flights are booked. The days are still a blank page; ask Claude in chat to plan them, the same way as Antigua.</p>'+
+      (fl.length?'<ol>'+fl.map(function(f){var dt=parseD(f.date),a=airport(f.from,""),b=airport(f.to,"");
+        return '<li><i class="kind fly" aria-hidden="true">'+I.fly+'</i><b>'+esc(a.city)+' to '+esc(b.city)+'</b><span>'+WD[dt.getDay()]+' '+MO[dt.getMonth()]+' '+dt.getDate()+' · '+clock(f.depart)+' to '+clock(f.arrive)+(f.nextDay?' next day':'')+(f.code?' · '+esc(f.code):'')+'</span></li>'}).join("")+'</ol>':'')+'</div>'}
   var n=today(),h='<div class="days" role="group" aria-label="Days">';
   var todoDates={};(t.bookings||[]).forEach(function(b){if(b.status==="todo"&&b.date)todoDates[b.date]=1});
   days.forEach(function(d,i){var dt=parseD(d.date),isT=+dt===+n;
@@ -642,7 +736,7 @@ function planPanel(t){
 function bookPanel(t){
   var h='';
   if((t.flights||[]).length){h+='<div class="sec-h">Flights</div><div class="card"><ul class="rows">'+t.flights.map(function(f){var dt=parseD(f.date);
-    return '<li><b>'+esc(f.from)+' → '+esc(f.to)+'</b><span class="sub">'+WD[dt.getDay()]+" "+MO[dt.getMonth()]+" "+dt.getDate()+' · '+clock(f.depart)+' to '+clock(f.arrive)+'</span><span class="end price">'+esc(f.code||"")+'</span></li>'}).join("")+'</ul></div>'}
+    return '<li><b>'+esc(f.from)+' → '+esc(f.to)+'</b><span class="sub">'+WD[dt.getDay()]+" "+MO[dt.getMonth()]+" "+dt.getDate()+' · '+clock(f.depart)+' to '+clock(f.arrive)+(f.nextDay?' next day':'')+(f.cabin?' · '+esc(f.cabin):'')+'</span><span class="end price">'+esc(f.code||"")+'</span></li>'}).join("")+'</ul></div>'}
   var L={todo:"To book",placeholder:"Placeholder",booked:"Booked",door:"Walk-in",optional:"Optional"},ORD=["todo","placeholder","booked","door","optional"];
   var bks=(t.bookings||[]).slice().sort(function(a,b){var x=ORD.indexOf(a.status),y=ORD.indexOf(b.status);if(x<0)x=9;if(y<0)y=9;return x-y||String(a.date).localeCompare(String(b.date))});
   if(bks.length){var nt=bks.filter(function(b){return b.status==="todo"}).length;h+='<div class="sec-h">Plans and tickets'+(nt?' <span class="tally">'+nt+' still to book</span>':'')+'</div><div class="card"><ul class="rows">'+bks.map(function(b){var s=L[b.status]?b.status:"optional",dt=b.date?parseD(b.date):null;
@@ -771,13 +865,13 @@ function playIntro(t,done){
     s+='<div class="c" style="--w:'+cw+'px;left:'+(x-cw/4)+'px;top:'+(y-cw*.2)+'px">'+CLOUD+'</div>'}
     return '<div class="cg'+(side>0?' r':'')+'"><div class="dr">'+s+'</div></div>'}
   el.innerHTML='<button class="skip" type="button">Skip</button>'+
-   '<div class="win"><div class="dest">'+(t.photo?'<img src="'+esc(t.photo)+'" alt="">':scene())+'</div><div class="sky"></div>'+bank(-1)+bank(1)+
+   '<div class="win"><div class="dest">'+(t.photo?'<img src="'+esc(t.photo)+'" alt="">':scene(t))+'</div><div class="sky"></div>'+bank(-1)+bank(1)+
    '<svg class="wing" viewBox="0 0 200 120" aria-hidden="true"><path d="M0 120L0 70 150 20 168 18 172 26 40 120z" fill="#C9CDD2"/><path d="M0 70L150 20 168 18 160 26 0 82z" fill="#E8EBEE"/><path d="M150 20l14-18 6 2-4 16z" fill="'+p.accent+'"/></svg>'+
    '<div class="shade"></div></div><div class="bezel"></div>'+
    '<div class="pass"><div class="pm"><div class="pr"><span>Boarding pass</span><span>'+esc(f.code||"")+'</span></div>'+
      '<div class="rt"><div><b>'+esc(a.code)+'</b><small>'+esc(a.city)+'</small></div><div class="ln">'+I.fly+'</div><div><b>'+esc(b.code)+'</b><small>'+esc(b.city)+'</small></div></div>'+
-     '<div class="gd"><div><small>Date</small><span>'+WD[d.getDay()]+' '+MO[d.getMonth()]+' '+d.getDate()+'</span></div><div><small>Departs</small><span>'+clock(f.depart)+'</span></div><div><small>Arrives</small><span>'+clock(f.arrive)+'</span></div></div></div>'+
-     '<div class="ps"><div><small>Travellers</small><span>'+esc(t.travellers||"")+'</span></div><div class="bc"></div></div><div class="st">Boarded</div></div>'+
+     '<div class="gd"><div><small>Date</small><span>'+WD[d.getDay()]+' '+MO[d.getMonth()]+' '+d.getDate()+'</span></div><div><small>Departs</small><span>'+clock(f.depart)+'</span></div><div><small>Arrives</small><span>'+clock(f.arrive)+(f.nextDay?'<sup> +1</sup>':'')+'</span></div></div></div>'+
+     '<div class="ps"><div><small>'+(t.travellers?'Travellers':'Class')+'</small><span>'+esc(t.travellers||f.cabin||"")+'</span></div><div class="bc"></div></div><div class="st">Boarded</div></div>'+
    '<div class="cap"><span>Welcome to</span><b>'+esc(t.name)+'</b></div>';
   document.body.appendChild(el);
   var fin=false,timers=[];
