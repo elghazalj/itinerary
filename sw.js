@@ -1,5 +1,5 @@
 // Network first, so online visits always get the latest plan; falls back to the saved copy offline.
-const CACHE = "trips-v1";
+const CACHE = "trips-v2";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "data/index.json"];
 
 self.addEventListener("install", (e) => {
