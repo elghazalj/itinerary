@@ -258,6 +258,7 @@ textarea.inp{height:84px;padding:12px 14px;resize:vertical}
 .screen.trip:not(.scrolled) .back{height:36px;padding:0 14px 0 8px;border-radius:999px;background:rgba(20,20,20,.28);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff}
 .thero{position:relative;overflow:hidden;margin:-64px -20px 0;height:clamp(360px,96vw,460px);color:#fff;background:#0F5F74}
 @media (min-width:640px){.thero{border-radius:0 0 28px 28px}}
+.thero.tall{height:max(clamp(360px,96vw,460px),min(70vh,640px))}
 .thero .tbg{position:absolute;inset:-2px;will-change:transform}
 .thero .tbg .bg{width:100%;height:100%;object-fit:cover;display:block}
 .thero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.32) 0,transparent 22%,transparent 38%,rgba(10,10,10,.78) 100%)}
@@ -688,19 +689,21 @@ function renderTrip(t){
   var h='<div class="bar"><button class="back" id="back">'+I.back+'Trips</button><span class="right">'+offlinePill()+'</span></div>';
   var nd=(t.days||[]).length;
   var fresh=lastHero!==t.id;lastHero=t.id;
-  h+='<header class="thero'+(fresh?' fresh':'')+'"><div class="tbg">'+photoOf(t)+'</div>'+(t.photo?'':art())+'<div class="tin"><p class="kicker">'+esc(t.place||"")+'</p><h1 class="trip-name">'+esc(t.name)+'</h1>'+
-     '<p class="hmeta">'+[range(t),t.travellers,t.transport].filter(Boolean).map(esc).join(' · ')+'</p><div class="facts"><span class="fact hl">'+esc(when(t))+'</span>'+(nd?'<span class="fact">'+nd+(nd===1?' day':' days')+'</span>':'<span class="fact">Not planned yet</span>')+'</div></div></header>';
+  h+='<header class="thero'+(fresh?' fresh':'')+(nd?'':' tall')+'"><div class="tbg">'+photoOf(t)+'</div>'+(t.photo?'':art())+'<div class="tin"><p class="kicker">'+esc(t.place||"")+'</p><h1 class="trip-name">'+esc(t.name)+'</h1>'+
+     '<p class="hmeta">'+[range(t),t.travellers,t.transport].filter(Boolean).map(esc).join(' · ')+'</p><div class="facts"><span class="fact hl">'+esc(when(t))+'</span>'+(nd?'<span class="fact">'+nd+(nd===1?' day':' days')+'</span>':'<span class="fact">Plan coming soon</span>')+'</div></div></header>';
   var fl=t.flights||[];
   if(fl.length){h+='<div class="ticket'+(fresh?' fresh':'')+'" role="group" aria-label="Flights">'+fl.slice(0,2).map(function(f,i){var a=airport(f.from,""),b=airport(f.to,""),dt=parseD(f.date);
     return '<div><small>'+(i?'Home':'Out')+' · '+WD[dt.getDay()]+' '+MO[dt.getMonth()]+' '+dt.getDate()+'</small><b>'+esc(a.code)+I.fly+esc(b.code)+'</b><span>'+clock(f.depart)+' to '+clock(f.arrive)+(f.nextDay?' +1':'')+'</span></div>'}).join("")+'</div>'}
-  var tabs=[["plan","Plan"],["book","Bookings"],["eat","Eat"],["info","Tips"]];
+  // A trip with no days yet is just its picture, the flights and a tag; tabs arrive once it's planned.
+  if(nd){var tabs=[["plan","Plan"],["book","Bookings"],["eat","Eat"],["info","Tips"]];
   h+='<div class="tabs" role="tablist">'+tabs.map(function(x){return '<button role="tab" data-tab="'+x[0]+'" aria-selected="'+(view.tab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
-  h+='<div id="panel">'+panel(t)+'</div>';
+  h+='<div id="panel">'+panel(t)+'</div>';}
   h+='<div class="danger-zone"><button class="linkbtn" id="del">Remove from this device</button></div>';
   $app.innerHTML=h;
   document.getElementById("back").onclick=function(){location.hash=""};
   onScroll();
   var delb=document.getElementById("del");if(delb)delb.onclick=function(){confirmForget(t)};
+  if(!nd)return;
   var tabBtns=$app.querySelectorAll("[data-tab]");
   Array.prototype.forEach.call(tabBtns,function(b,i){b.tabIndex=view.tab===b.dataset.tab?0:-1;b.setAttribute("aria-controls","panel");
     b.onclick=function(){view.tab=b.dataset.tab;renderTrip(t);var nb=$app.querySelector('[data-tab="'+view.tab+'"]');if(nb)nb.focus()};
