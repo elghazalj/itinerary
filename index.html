@@ -203,8 +203,40 @@ textarea.inp{height:84px;padding:12px 14px;resize:vertical}
 .feature .count b{font-size:56px;line-height:1;font-weight:700;letter-spacing:-.05em}
 .feature .count span{font-size:15px;font-weight:500}
 .feature .stats{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+.feature{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.feature:active{transform:scale(.985)}
+@media (hover:hover){.feature:hover .go{transform:translateX(2px)}.feature:hover .go i{transform:translateX(3px)}}
+.feature .foot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:16px}
+.feature .foot .stats{margin-top:0}
+.feature .go{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 16px;border-radius:999px;background:var(--f-ink);color:var(--f-bg);font-size:14px;font-weight:600;transition:transform .2s}
+.feature .go i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--f-bg);color:var(--f-ink);transition:transform .2s}
+.feature .go svg{width:14px;height:14px}
+.fold{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-top:12px}
+.fold>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;min-height:56px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary b{font-weight:600;flex:1}
+.fold>summary .chev{width:18px;height:18px;color:var(--muted);transition:transform .2s}
+.fold[open]>summary .chev{transform:rotate(180deg)}
+.fold .dot{width:8px;height:8px;border-radius:50%;background:var(--todo);flex:0 0 auto}
+.fold .mini{border-top:1px solid var(--line)}
+.fold .allb{display:block;width:100%;text-align:center;padding:13px;border:0;border-top:1px solid var(--line);background:none;font-size:13.5px;font-weight:600;color:var(--muted)}
+/* entry animation */
+.intro{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--i-bg);color:var(--i-ink);opacity:1;transition:opacity .45s ease,transform .45s ease}
+.intro.out{opacity:0;transform:scale(1.04);pointer-events:none}
+.intro svg{width:min(92vw,460px);height:auto;overflow:visible}
+.intro .lbl{font:600 13px/1 var(--mono);letter-spacing:.08em}
+.intro .city{font:500 12px/1 var(--sans);opacity:.7}
+.intro .cap{position:absolute;left:0;right:0;bottom:calc(14vh + env(safe-area-inset-bottom));text-align:center}
+.intro .cap b{display:block;font-size:30px;letter-spacing:-.035em;font-weight:700}
+.intro .cap span{font:500 12.5px/1.6 var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.intro .cap{opacity:0;transform:translateY(8px);transition:opacity .4s .25s,transform .4s .25s}
+.intro.on .cap{opacity:1;transform:none}
+.intro .skip{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;border:0;background:none;color:inherit;opacity:.6;font-size:13.5px;font-weight:600;padding:10px}
+.intro .pin{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.intro .pin.on{transform:scale(1)}
 .feature .stats span{font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:999px;background:color-mix(in srgb,var(--f-ink) 10%,transparent)}
 .h-sec{display:flex;justify-content:space-between;align-items:baseline;margin:30px 2px 10px}
+.h-sec.first{margin-top:14px}
 .h-sec h3{font-size:17px;font-weight:650;letter-spacing:-.02em;margin:0}
 .h-sec a,.h-sec button{font-size:13.5px;font-weight:500;color:var(--muted);text-decoration:none;border:0;background:none;padding:0}
 .mini{list-style:none;margin:0;padding:0 16px}
@@ -330,6 +362,7 @@ var I={
  chev:'<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"/></svg>',
  fly:'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.8c.7 0 1.1.6 1.1 1.3v3.6l5 2.7v1.4l-5-1.4v2.8l1.5 1.1v1.1L8 13.6l-2.6.8v-1.1l1.5-1.1V9.4l-5 1.4V9.4l5-2.7V3.1C6.9 2.4 7.3 1.8 8 1.8z"/></svg>',
  bag:'<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 5.5h10l-.8 8H3.8z"/><path d="M5.8 5.5V4a2.2 2.2 0 0 1 4.4 0v1.5" stroke-linecap="round"/></svg>',
+ arrow:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>',
  booked:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>'
 };
 function art(){return '<svg class="art" viewBox="60 -10 210 300" aria-hidden="true">'+
@@ -438,12 +471,13 @@ function renderHome(){
   var t=nextTrip(),p=pal(t),n=today(),a=parseD(t.start),b=parseD(t.end),dd=dayDiff(n,a),live=n>=a&&n<=b,past=n>b;
   var nDays=(t.days||[]).length,bk=t.bookings||[],todo=bk.filter(function(x){return x.status==="todo"}),done=bk.filter(function(x){return x.status==="booked"});
   var big=live?'<b>Day '+(dayDiff(a,n)+1)+'</b><span>of '+(dayDiff(a,b)+1)+'</span>':past?'<b>Done</b><span>'+esc(range(t))+'</span>':'<b>'+dd+'</b><span>'+(dd===1?'day':'days')+' to go</span>';
-  h+='<a class="feature" href="#trip-'+esc(t.id)+'" style="'+palVars(p)+';--f-bg:'+p.accent+';--f-ink:'+p.onAccent+';--ink:'+p.onAccent+';--accent:'+p.surface+';--surface:'+p.accent+'">'+art()+
-     '<p class="kicker">'+(live?'Happening now':past?'Last trip':'Next trip')+'</p><h2>'+esc(t.name)+'</h2><p class="m">'+[range(t),t.base||t.place].filter(Boolean).map(esc).join(' · ')+'</p>'+
-     '<div class="count">'+big+'</div><div class="stats"><span>'+nDays+(nDays===1?' day':' days')+' planned</span>'+(done.length?'<span>'+done.length+' booked</span>':'')+(todo.length?'<span>'+todo.length+' to book</span>':'')+'</div></a>';
+  h+='<div class="h-sec first"><h3>'+(live?'Happening now':past?'Last trip':'Upcoming trips')+'</h3>'+(trips.length>1?'<span style="font-size:13.5px;color:var(--muted)">'+trips.length+'</span>':'')+'</div>';
+  h+='<a class="feature" data-trip="'+esc(t.id)+'" aria-label="Open '+esc(t.name)+'" href="#trip-'+esc(t.id)+'" style="'+palVars(p)+';--f-bg:'+p.accent+';--f-ink:'+p.onAccent+';--ink:'+p.onAccent+';--accent:'+p.surface+';--surface:'+p.accent+'">'+art()+
+     '<p class="kicker">'+esc(t.place||'')+'</p><h2>'+esc(t.name)+'</h2><p class="m">'+[range(t),t.base||t.place].filter(Boolean).map(esc).join(' · ')+'</p>'+
+     '<div class="count">'+big+'</div><div class="foot"><div class="stats"><span>'+nDays+(nDays===1?' day':' days')+'</span>'+(todo.length?'<span>'+todo.length+' to book</span>':'')+'</div><span class="go" aria-hidden="true">Open<i>'+I.arrow+'</i></span></div></a>';
   if(todo.length&&!past){
-    h+='<div class="h-sec"><h3>Before you go</h3><button data-goto="book">All bookings</button></div><div class="card"><ul class="mini">'+todo.map(function(x){var d=x.date?parseD(x.date):null;
-      return '<li><span class="time">'+(d?WD[d.getDay()]+" "+d.getDate():"")+'</span><span><b>'+esc(x.title)+'</b>'+(x.note?'<br><small style="color:var(--muted)">'+esc(x.note)+'</small>':'')+'</span><span class="status s-todo">To book</span></li>'}).join("")+'</ul></div>';
+    h+='<details class="fold"><summary><span class="dot"></span><b>'+todo.length+' still to book</b><span style="font-size:13.5px;color:var(--muted)">Before you go</span>'+I.chev+'</summary><ul class="mini">'+todo.map(function(x){var d=x.date?parseD(x.date):null;
+      return '<li><span class="time">'+(d?WD[d.getDay()]+" "+d.getDate():"")+'</span><span><b>'+esc(x.title)+'</b>'+(x.note?'<br><small style="color:var(--muted)">'+esc(x.note)+'</small>':'')+'</span><span class="status s-todo">To book</span></li>'}).join("")+'</ul><button class="allb" data-goto="book">All bookings</button></details>';
   }
   var di=live?dayDiff(a,n):0,day=(t.days||[])[di];
   if(day&&!past){var its=((day.plans||[])[0]||{}).items||[];
@@ -463,6 +497,9 @@ function wireHome(t){
   Array.prototype.forEach.call($app.querySelectorAll("[data-purge]"),function(b){b.onclick=function(){var x=binned.find(function(y){return y.id===b.dataset.purge});if(x)confirmPurge(x)}});
   var nb=document.getElementById("newBtn");if(nb)nb.onclick=openNew;
   Array.prototype.forEach.call($app.querySelectorAll('[data-act="new"]'),function(b){b.onclick=openNew});
+  Array.prototype.forEach.call($app.querySelectorAll('a.feature,a.triprow'),function(a){a.onclick=function(e){
+    var id=decodeURIComponent(a.getAttribute("href").slice(6)),x=trips.find(function(y){return y.id===id});if(!x)return;
+    e.preventDefault();playIntro(x,function(){location.hash="trip-"+id})}});
   Array.prototype.forEach.call($app.querySelectorAll('[data-goto]'),function(b){b.onclick=function(){pendingTab=b.dataset.goto;location.hash="trip-"+t.id}});
 }
 
@@ -634,6 +671,43 @@ function toast(html,undo){
   el.classList.add("show");
   clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove("show")},undo?10000:4000);
   if(undo){var u=document.getElementById("undoBtn");u.onclick=function(){u.disabled=true;clearTimeout(toastTimer);el.classList.remove("show");undo()}}
+}
+
+/* ---------- entry animation: a plane flies home airport to destination ---------- */
+var introSeen={};
+function airport(s,fb){var m=/^(.*?)\s*\b([A-Z]{3})$/.exec(String(s||"").trim());return m?{city:m[1]||fb,code:m[2]}:{city:String(s||fb),code:""}}
+function playIntro(t,done){
+  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce||introSeen[t.id]){done();return}
+  introSeen[t.id]=1;
+  var p=pal(t),f=(t.flights||[])[0]||{},a=airport(f.from,"Home"),b=airport(f.to,t.name),d=parseD(f.date||t.start);
+  var path="M64 200 C 120 60, 270 40, 300 120";
+  var el=document.createElement("div");el.className="intro";el.setAttribute("role","presentation");
+  el.style.cssText="--i-bg:"+p.accent+";--i-ink:"+p.onAccent;
+  el.innerHTML='<button class="skip" type="button">Skip</button><svg viewBox="0 0 360 260" aria-hidden="true">'+
+    '<circle class="pin" id="sun" cx="300" cy="120" r="34" fill="'+p.surface+'" opacity=".55"/>'+
+    '<path id="track" d="'+path+'" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" opacity=".35"/>'+
+    '<path id="trail" d="'+path+'" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>'+
+    '<circle cx="64" cy="200" r="6" fill="currentColor"/><circle class="pin" id="dest" cx="300" cy="120" r="7" fill="currentColor"/>'+
+    '<text class="lbl" x="64" y="228" text-anchor="middle" fill="currentColor">'+esc(a.code)+'</text><text class="city" x="64" y="244" text-anchor="middle" fill="currentColor">'+esc(a.city)+'</text>'+
+    '<text class="lbl" x="300" y="160" text-anchor="middle" fill="currentColor">'+esc(b.code)+'</text><text class="city" x="300" y="176" text-anchor="middle" fill="currentColor">'+esc(b.city)+'</text>'+
+    '<g id="plane"><g transform="translate(-16 -16) scale(2)"><path fill="currentColor" d="M8 1.8c.7 0 1.1.6 1.1 1.3v3.6l5 2.7v1.4l-5-1.4v2.8l1.5 1.1v1.1L8 13.6l-2.6.8v-1.1l1.5-1.1V9.4l-5 1.4V9.4l5-2.7V3.1C6.9 2.4 7.3 1.8 8 1.8z"/></g></g>'+
+    '</svg><div class="cap"><b>'+esc(t.name)+'</b><span>'+[WD[d.getDay()]+" "+MO[d.getMonth()]+" "+d.getDate(),f.code].filter(Boolean).map(esc).join(" · ")+'</span></div>';
+  document.body.appendChild(el);
+  var trail=el.querySelector("#trail"),plane=el.querySelector("#plane"),L=trail.getTotalLength(),fin=false,raf;
+  trail.style.strokeDasharray=L;trail.style.strokeDashoffset=L;
+  function end(){if(fin)return;fin=true;cancelAnimationFrame(raf);done();el.classList.add("out");setTimeout(function(){el.remove()},500)}
+  el.querySelector(".skip").onclick=end;el.onclick=function(e){if(e.target===el)end()};
+  requestAnimationFrame(function(){el.classList.add("on")});
+  var t0=null,DUR=1500;
+  function ease(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
+  function step(ts){if(fin)return;if(t0===null)t0=ts;var k=Math.min((ts-t0)/DUR,1),e=ease(k),s=e*L;
+    var pt=trail.getPointAtLength(s),nx=trail.getPointAtLength(Math.min(s+1,L)),pv=trail.getPointAtLength(Math.max(s-1,0));
+    var ang=Math.atan2(nx.y-pv.y,nx.x-pv.x)*180/Math.PI+90;
+    plane.setAttribute("transform","translate("+pt.x+" "+pt.y+") rotate("+ang+")");
+    trail.style.strokeDashoffset=L-s;
+    if(k<1){raf=requestAnimationFrame(step)}else{el.querySelector("#dest").classList.add("on");el.querySelector("#sun").classList.add("on");plane.style.opacity="0";setTimeout(end,650)}}
+  raf=requestAnimationFrame(step);
 }
 
 /* ---------- new trip ---------- */
