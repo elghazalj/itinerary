@@ -273,7 +273,7 @@ textarea.inp{height:84px;padding:12px 14px;resize:vertical}
 .thero .fact{background:rgba(255,255,255,.2);border:0;color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .thero .fact.hl{background:var(--accent);color:var(--on-accent)}
 /* Flights as a torn ticket that overlaps the hero */
-.ticket{all:unset;box-sizing:border-box;position:relative;z-index:3;display:grid;grid-template-columns:1fr 1fr;width:100%;margin:-30px 0 18px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 30px -20px rgba(0,0,0,.35);cursor:pointer;animation:rise .7s .22s cubic-bezier(.2,.8,.2,1) both}
+.ticket{box-sizing:border-box;position:relative;z-index:3;display:grid;grid-template-columns:1fr 1fr;width:100%;margin:-30px 0 18px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 30px -20px rgba(0,0,0,.35);animation:rise .7s .22s cubic-bezier(.2,.8,.2,1) both}
 .ticket:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .ticket>div{padding:12px 16px 13px}
 .ticket>div+div{border-left:2px dashed var(--line);position:relative}
@@ -679,15 +679,14 @@ function renderTrip(t){
   h+='<header class="thero"><div class="tbg">'+photoOf(t)+'</div>'+(t.photo?'':art())+'<div class="tin"><p class="kicker">'+esc(t.place||"")+'</p><h1 class="trip-name">'+esc(t.name)+'</h1>'+
      '<p class="hmeta">'+[range(t),t.travellers,t.transport].filter(Boolean).map(esc).join(' · ')+'</p><div class="facts"><span class="fact hl">'+esc(when(t))+'</span>'+(nd?'<span class="fact">'+nd+(nd===1?' day':' days')+'</span>':'<span class="fact">Not planned yet</span>')+'</div></div></header>';
   var fl=t.flights||[];
-  if(fl.length){h+='<button class="ticket" id="ticket" aria-label="Flights. Open bookings">'+fl.slice(0,2).map(function(f,i){var a=airport(f.from,""),b=airport(f.to,""),dt=parseD(f.date);
-    return '<div><small>'+(i?'Home':'Out')+' · '+WD[dt.getDay()]+' '+MO[dt.getMonth()]+' '+dt.getDate()+'</small><b>'+esc(a.code)+I.fly+esc(b.code)+'</b><span>'+clock(f.depart)+' to '+clock(f.arrive)+(f.nextDay?' +1':'')+'</span></div>'}).join("")+'</button>'}
+  if(fl.length){h+='<div class="ticket" role="group" aria-label="Flights">'+fl.slice(0,2).map(function(f,i){var a=airport(f.from,""),b=airport(f.to,""),dt=parseD(f.date);
+    return '<div><small>'+(i?'Home':'Out')+' · '+WD[dt.getDay()]+' '+MO[dt.getMonth()]+' '+dt.getDate()+'</small><b>'+esc(a.code)+I.fly+esc(b.code)+'</b><span>'+clock(f.depart)+' to '+clock(f.arrive)+(f.nextDay?' +1':'')+'</span></div>'}).join("")+'</div>'}
   var tabs=[["plan","Plan"],["book","Bookings"],["eat","Eat"],["info","Tips"]];
   h+='<div class="tabs" role="tablist">'+tabs.map(function(x){return '<button role="tab" data-tab="'+x[0]+'" aria-selected="'+(view.tab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
   h+='<div id="panel">'+panel(t)+'</div>';
   h+='<div class="danger-zone"><button class="linkbtn" id="del">Remove from this device</button></div>';
   $app.innerHTML=h;
   document.getElementById("back").onclick=function(){location.hash=""};
-  var tk=document.getElementById("ticket");if(tk)tk.onclick=function(){view.tab="book";renderTrip(t);var pn=document.getElementById("panel");if(pn)pn.scrollIntoView({behavior:"smooth",block:"start"})};
   onScroll();
   var delb=document.getElementById("del");if(delb)delb.onclick=function(){confirmForget(t)};
   var tabBtns=$app.querySelectorAll("[data-tab]");
